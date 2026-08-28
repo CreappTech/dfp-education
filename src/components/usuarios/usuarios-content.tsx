@@ -1,0 +1,302 @@
+"use client"
+
+import { useState, useTransition } from "react"
+import { ChevronLeft, ChevronRight, Pencil, Plus, Power, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react"
+import { editMembershipAction, revokeMembershipAction } from "@/app/actions/usuarios"
+import { PageHeader } from "@/components/dashboard/page-header"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { UserDialog } from "./user-dialog"
+import { ROLE_COLORS, ROLE_LABELS } from "@/types/database"
+import type { AdminUser } from "@/lib/dal/admin"
+import type { Membership } from "@/types/database"
+import type { ScopeOption } from "@/app/usuarios/page"
+
+export interface Scopes {
+  sedes: ScopeOption[]
+  programas: ScopeOption[]
+  countries: ScopeOption[]
+}
+
+interface UsuariosContentProps {
+  users: AdminUser[]
+  membershipsByUser: Record<string, Membership[]>
+  scopeOptions: Scopes
+  loadError: string | null
+  currentUserId: string
+}
+
+interface DialogState {
+  mode: "create" | "edit"
+  membership: Membership | null
+  user: AdminUser | null
+}
+
+const PAGE_SIZE = 10
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+function scopeName(list: ScopeOption[], id: string | null) {
+  if (!id) return null
+  return list.find((x) => x.id === id)?.name ?? null
+}
+
+function EstadoChip({ active }: { active: boolean }) {
+  return active ? (
+    <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary">
+      Activo
+    </span>
+  ) : (
+    <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+      Inactivo
+    </span>
+  )
+}
+
+function RowActions({
+  membership,
+  isSelf,
+  onEdit,
+}: {
+  membership: Membership
+  isSelf: boolean
+  onEdit: () => void
+}) {
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  if (isSelf) return null
+
+  function toggle() {
+    setError(null)
+    startTransition(async () => {
+      const res = membership.is_active
+        ? await revokeMembershipAction({ membershipId: membership.id })
+        : await editMembershipAction({
+            membershipId: membership.id,
+            role: membership.role,
+            sedeId: membership.sede_id,
+            programaId: membership.programa_id,
+            countryId: membership.country_id,
+            isActive: true,
+          })
+      if (!res.ok) setError(res.error ?? "No se pudo actualizar el usuario.")
+    })
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex items-center justify-end gap-2">
+        {membership.role !== "COORDINADOR_GENERAL" && (
+          <Button variant="outline" size="sm" onClick={onEdit} className="gap-1.5">
+            <Pencil className="h-3.5 w-3.5" />
+            Editar
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isPending}
+          onClick={toggle}
+          className="gap-1.5"
+        >
+          {isPending ? (
+            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Power className="h-3.5 w-3.5" />
+          )}
+          {membership.is_active ? "Desactivar" : "Reactivar"}
+        </Button>
+      </div>
+      {error && <span className="max-w-[180px] text-right text-xs text-destructive">{error}</span>}
+    </div>
+  )
+}
+
+export function UsuariosContent({
+  users,
+  membershipsByUser,
+  scopeOptions,
+  loadError,
+  currentUserId,
+}: UsuariosContentProps) {
+  const [dialog, setDialog] = useState<DialogState | null>(null)
+  const [page, setPage] = useState(1)
+
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedUsers = users.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Usuarios"
+        description="Gestiona usuarios, roles (membresías) y alcance territorial"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Usuarios" },
+        ]}
+        action={
+          <Button
+            onClick={() => setDialog({ mode: "create", membership: null, user: null })}
+            className="gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Crear usuario
+          </Button>
+        }
+      />
+
+      {loadError && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{loadError}</p>
+        </div>
+      )}
+
+      <Card className="overflow-hidden">
+        {pagedUsers.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 p-10 text-center">
+            <ShieldAlert className="h-8 w-8 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              No hay usuarios para mostrar.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <th className="px-5 py-3">Nombre</th>
+                  <th className="px-5 py-3">Correo</th>
+                  <th className="px-5 py-3">Rol</th>
+                  <th className="px-5 py-3">Sede</th>
+                  <th className="px-5 py-3">Programa</th>
+                  <th className="px-5 py-3">Estado</th>
+                  <th className="px-5 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedUsers.map((u) => {
+                  const m =
+                    (membershipsByUser[u.id] ?? []).find((x) => x.is_active) ?? null
+
+                  const sedeName = m
+                    ? scopeName(scopeOptions.sedes, m.sede_id) ??
+                      (m.country_id
+                        ? `País: ${scopeName(scopeOptions.countries, m.country_id) ?? "—"}`
+                        : null)
+                    : null
+                  const programaName = m
+                    ? scopeName(scopeOptions.programas, m.programa_id)
+                    : null
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className="border-b border-border last:border-0 hover:bg-background"
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                            <span className="text-xs font-semibold text-primary">
+                              {initials(u.fullName)}
+                            </span>
+                          </div>
+                          <p className="truncate font-semibold text-foreground">
+                            {u.fullName}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="max-w-[220px] truncate px-5 py-3 text-muted-foreground">
+                        {u.email ?? "Sin correo"}
+                      </td>
+                      <td className="px-5 py-3">
+                        {m ? (
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[m.role]}`}
+                          >
+                            {ROLE_LABELS[m.role]}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Sin rol</span>
+                        )}
+                      </td>
+                      <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
+                        {sedeName ?? "—"}
+                      </td>
+                      <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
+                        {programaName ?? "—"}
+                      </td>
+                      <td className="px-5 py-3">
+                        {m ? <EstadoChip active={m.is_active} /> : null}
+                      </td>
+                      <td className="px-5 py-3">
+                        {m && (
+                          <RowActions
+                            membership={m}
+                            isSelf={u.id === currentUserId}
+                            onEdit={() =>
+                              setDialog({ mode: "edit", membership: m, user: u })
+                            }
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+
+            {users.length > PAGE_SIZE && (
+              <div className="flex items-center justify-between border-t border-border px-5 py-3">
+                <p className="text-xs text-muted-foreground">
+                  Página {safePage} de {totalPages}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="gap-1"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Anterior
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="gap-1"
+                  >
+                    Siguiente
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {dialog && (
+        <UserDialog
+          mode={dialog.mode}
+          membership={dialog.membership ?? undefined}
+          user={dialog.user ?? undefined}
+          scopes={scopeOptions}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  )
+}

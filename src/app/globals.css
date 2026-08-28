@@ -1,26 +1,79 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-border: var(--destructive-border);
+  --color-destructive-bg: var(--destructive-bg);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-input: var(--input);
+  --color-input-hover: var(--input-hover);
+  --color-placeholder: var(--placeholder);
+  --color-ring: var(--ring);
+  --color-auth-gradient-start: var(--auth-gradient-start);
+  --color-auth-gradient-mid: var(--auth-gradient-mid);
+  --color-auth-gradient-end: var(--auth-gradient-end);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active-bg: var(--sidebar-active-bg);
+  --color-sidebar-active-text: var(--sidebar-active-text);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --background: #F7F9FC;
+  --foreground: #1E293B;
+  --primary: #1664F2;
+  --primary-dark: #072EA5;
+  --primary-foreground: #FFFFFF;
+  --primary-soft: #EFF4FF;
+  --accent: #C9A227;
+  --border: #E2E8F0;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --card: #FFFFFF;
+  --card-foreground: #1E293B;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  --destructive-border: #FECACA;
+  --destructive-bg: #FEF2F2;
+  --destructive-hover: #FEE2E2;
+  --input: #E2E8F0;
+  --input-hover: #CBD5E1;
+  --placeholder: #94A3B8;
+  --ring: #1664F2;
+  --auth-gradient-start: #1a0f3c;
+  --auth-gradient-mid: #3b1d7a;
+  --auth-gradient-end: #6b3fa0;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1E293B;
+  --sidebar-active-bg: #EFF4FF;
+  --sidebar-active-text: #1664F2;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  input,
+  select,
+  textarea {
+    border-color: var(--border);
+  }
 }
