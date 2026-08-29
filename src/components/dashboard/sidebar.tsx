@@ -15,8 +15,6 @@ import {
   ChevronDown,
   LogOut,
   X,
-  Globe,
-  Shield,
   ClipboardList,
   Map,
   Building2,
@@ -49,7 +47,12 @@ const getNavSections = (role: UserRole) => {
   switch (role) {
     case "COORDINADOR_GENERAL":
       return [
-        ...base,
+        {
+          label: null,
+          items: [
+            { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+          ],
+        },
         {
           label: "Gestión",
           items: [
@@ -66,13 +69,6 @@ const getNavSections = (role: UserRole) => {
           ],
         },
         {
-          label: "Supervisión",
-          items: [
-            { href: "/dashboard/auditoria", icon: Shield, label: "Auditoría" },
-            { href: "/dashboard/supervision", icon: Globe, label: "Supervisión Global" },
-          ],
-        },
-        {
           label: "Sistema",
           items: [
             { href: "/dashboard/configuracion", icon: Settings, label: "Configuración" },
@@ -84,19 +80,18 @@ const getNavSections = (role: UserRole) => {
 
     case "COORDINADOR_PAIS":
       return [
-        ...base,
+        {
+          label: null,
+          items: [
+            { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+          ],
+        },
         {
           label: "Gestión",
           items: [
             { href: "/dashboard/estudiantes", icon: Users, label: "Estudiantes" },
             { href: "/dashboard/programas", icon: BookOpen, label: "Programas" },
             { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
-          ],
-        },
-        {
-          label: "Supervisión",
-          items: [
-            { href: "/dashboard/supervision", icon: Globe, label: "Supervisión País" },
           ],
         },
         {

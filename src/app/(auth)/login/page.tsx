@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useState, useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -39,8 +39,11 @@ function LoginForm() {
   const redirectTo = getSafeRedirect(searchParams.get("redirectTo"))
 
   const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isPending, startTransition] = useTransition()
+
+  const isLoading = isSubmitting || isPending
 
   const {
     register,
@@ -51,23 +54,25 @@ function LoginForm() {
   })
 
   async function onSubmit(data: LoginFormData) {
-    setIsLoading(true)
     setError(null)
 
     try {
+      setIsSubmitting(true)
       const result = await loginAction(data)
 
-      if (result?.error) {
+      if (!result.ok) {
         setError(result.error)
         return
       }
 
-      router.push(redirectTo)
-      router.refresh()
+      startTransition(() => {
+        router.replace(redirectTo)
+        router.refresh()
+      })
     } catch {
       setError("Ocurrió un error inesperado. Por favor intente de nuevo.")
     } finally {
-      setIsLoading(false)
+      setIsSubmitting(false)
     }
   }
 

@@ -29,3 +29,20 @@ export {
   puedeRegistrar,
   gestionaSolicitudes,
 } from './solicitudes'
+export { getDashboardData, timeAgo, describeActividad } from './dashboard'
+export {
+  getPoblacionPorPrograma,
+  getPoblacionPorSede,
+  getPoblacionGeografia,
+  getCaracterizacionEdadSexo,
+  getCaracterizacionEstrato,
+  getCaracterizacionColegioGrado,
+  getEquipoRoles,
+  getSedesSinCoordinador,
+  getConsentimientosAgregados,
+  getDuplicados,
+  getTendenciaTemporal,
+  getFunnelEstados,
+  getMotivosRechazo,
+  getConsentimientosPorTipo,
+} from './supervision'

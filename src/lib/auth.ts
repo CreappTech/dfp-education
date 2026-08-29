@@ -8,7 +8,9 @@ interface LoginInput {
   contrasena: string
 }
 
-export async function loginAction(data: LoginInput) {
+type LoginResult = { ok: true } | { ok: false; error: string }
+
+export async function loginAction(data: LoginInput): Promise<LoginResult> {
   const supabase = await createClient()
 
   // Format email: assuming username is like "aargaez01" -> "aargaez01@dfp.edu.co" (example domain)
@@ -36,12 +38,12 @@ export async function loginAction(data: LoginInput) {
     // Do not log the raw error here: it may contain the email address and
     // other request details (PII). The user-facing message stays generic.
     if (error.message.includes("Invalid login credentials")) {
-      return { error: "Usuario o contraseña incorrectos." }
+      return { ok: false, error: "Usuario o contraseña incorrectos." }
     }
-    return { error: "Error al iniciar sesión. Por favor intente de nuevo." }
+    return { ok: false, error: "Error al iniciar sesión. Por favor intente de nuevo." }
   }
 
-  redirect("/dashboard")
+  return { ok: true }
 }
 
 export async function logoutAction() {

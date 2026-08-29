@@ -1,74 +1,112 @@
-import { Users, BookOpen, MapPin, BarChart3, ArrowUpRight, Clock } from "lucide-react"
+import { redirect } from "next/navigation"
+import { Suspense } from "react"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { Card } from "@/components/ui/card"
+import { SupervisionTabs } from "@/components/dashboard/supervision/supervision-tabs"
+import { GlobalFilters } from "@/components/dashboard/supervision/global-filters"
+import { TabResumen } from "@/components/dashboard/supervision/tab-resumen"
+import { TabPoblacion } from "@/components/dashboard/supervision/tab-poblacion"
+import { TabCaracterizacion } from "@/components/dashboard/supervision/tab-caracterizacion"
+import { TabConversion } from "@/components/dashboard/supervision/tab-conversion"
+import { TabEquipo } from "@/components/dashboard/supervision/tab-equipo"
+import { TabCumplimiento } from "@/components/dashboard/supervision/tab-cumplimiento"
+import { TabTendencia } from "@/components/dashboard/supervision/tab-tendencia"
+import { TabErrorBoundary } from "@/components/dashboard/supervision/tab-error-boundary"
+import {
+  getCurrentUser,
+  getDashboardData,
+  timeAgo,
+  describeActividad,
+  getPaises,
+  getDepartamentos,
+  getMunicipios,
+  getProgramasCatalogo,
+  getSedesParaBandeja,
+} from "@/lib/dal"
+import { parseSupervisionParams } from "@/modules/supervision/dashboard/query-params"
+import { Users, BookOpen, MapPin, ArrowUpRight, Clock } from "lucide-react"
 
-export default function DashboardPage() {
+export const dynamic = "force-dynamic"
+
+const numberFormat = new Intl.NumberFormat("es-CO")
+
+function Skeleton() {
+  return (
+    <div className="animate-pulse space-y-6" aria-busy="true">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-28 rounded-xl bg-muted" />
+        ))}
+      </div>
+      <div className="h-72 rounded-xl bg-muted" />
+    </div>
+  )
+}
+
+function GenericDashboard({ data }: { data: Awaited<ReturnType<typeof getDashboardData>> }) {
   return (
     <>
       <PageHeader
         title="Dashboard"
         description="Resumen general del sistema de registro de estudiantes"
       />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
         <StatCard
           title="Estudiantes"
-          value="1,234"
-          change="+12.5% vs mes anterior"
+          value={numberFormat.format(data.estudiantesConfirmados)}
+          change={`+${numberFormat.format(data.estudiantesNuevosMes)} confirmados este mes`}
           trend="up"
           icon={Users}
         />
         <StatCard
           title="Programas"
-          value="8"
-          change="+2 nuevos este mes"
+          value={numberFormat.format(data.programasActivos)}
+          change="Programas activos"
           trend="up"
           icon={BookOpen}
         />
         <StatCard
           title="Sedes"
-          value="5"
-          change="Sin cambios"
+          value={numberFormat.format(data.sedesActivas)}
+          change="Sedes en tu alcance"
           trend="up"
           icon={MapPin}
         />
-        <StatCard
-          title="Seguimiento"
-          value="89%"
-          change="+3.2% vs mes anterior"
-          trend="up"
-          icon={BarChart3}
-        />
       </div>
-
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-foreground">Actividad Reciente</h3>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </div>
-          <div className="space-y-4">
-            {[
-              { action: "Nuevo estudiante registrado", detail: "Carlos Pérez — Programa de Inglés", time: "Hace 2 horas" },
-              { action: "Programa actualizado", detail: "Matemáticas Avanzadas — Plan 2025", time: "Hace 5 horas" },
-              { action: "Seguimiento completado", detail: "Evaluación trimestral — Sede Norte", time: "Ayer" },
-              { action: "Nuevo usuario creado", detail: "María López — Coordinadora", time: "Hace 2 días" },
-            ].map((item, i) => (
-              <div key={i} className="flex items-start gap-3 pb-4 border-b border-border last:border-0 last:pb-0">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 shrink-0">
-                  <ArrowUpRight className="h-4 w-4 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">{item.action}</p>
-                  <p className="text-xs text-muted-foreground truncate">{item.detail}</p>
-                </div>
-                <span className="text-xs text-muted-foreground whitespace-nowrap">{item.time}</span>
-              </div>
-            ))}
-          </div>
+          {data.actividadReciente.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin actividad registrada.</p>
+          ) : (
+            <div className="space-y-4">
+              {data.actividadReciente.map((item) => {
+                const { action, detail } = describeActividad(item)
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 pb-4 border-b border-border last:border-0 last:pb-0"
+                  >
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 shrink-0">
+                      <ArrowUpRight className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">{action}</p>
+                      <p className="text-xs text-muted-foreground truncate">{detail}</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {timeAgo(item.createdAt)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </Card>
-
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-foreground">Accesos Rápidos</h3>
@@ -77,7 +115,6 @@ export default function DashboardPage() {
             {[
               { label: "Nuevo Estudiante", href: "/dashboard/estudiantes" },
               { label: "Ver Programas", href: "/dashboard/programas" },
-              { label: "Seguimiento", href: "/dashboard/seguimiento" },
               { label: "Configuración", href: "/dashboard/configuracion" },
             ].map((item) => (
               <a
@@ -96,4 +133,113 @@ export default function DashboardPage() {
       </div>
     </>
   )
+}
+
+async function SupervisionDashboard({
+  user,
+  filters,
+}: {
+  user: Awaited<ReturnType<typeof getCurrentUser>>
+  filters: ReturnType<typeof parseSupervisionParams>
+}) {
+  let paises: Awaited<ReturnType<typeof getPaises>> = []
+  let departamentos: Awaited<ReturnType<typeof getDepartamentos>> = []
+  let municipios: Awaited<ReturnType<typeof getMunicipios>> = []
+  let sedes: Awaited<ReturnType<typeof getSedesParaBandeja>> = []
+  let programas: Awaited<ReturnType<typeof getProgramasCatalogo>> = []
+
+  try {
+    ;[paises, departamentos, municipios, sedes, programas] = await Promise.all([
+      getPaises(),
+      getDepartamentos(),
+      getMunicipios(),
+      getSedesParaBandeja(),
+      getProgramasCatalogo(),
+    ])
+  } catch {
+    // Los filtros son opcionales; si falla un catálogo, se degradan a vacío
+  }
+
+  const title = user!.role === "COORDINADOR_PAIS" ? "Supervisión País" : "Dashboard"
+
+  const content = (() => {
+    switch (filters.tab) {
+      case "resumen":
+        return <TabResumen user={user!} filters={filters} />
+      case "poblacion":
+        return <TabPoblacion filters={filters} />
+      case "caracterizacion":
+        return <TabCaracterizacion />
+      case "conversion":
+        return <TabConversion />
+      case "equipo":
+        return <TabEquipo />
+      case "cumplimiento":
+        return <TabCumplimiento />
+      case "tendencia":
+        return (
+          <TabTendencia filters={filters} granularidad={filters.granularidad ?? "semana"} />
+        )
+    }
+  })()
+
+  return (
+    <>
+      <PageHeader title={title} description="Dashboard de supervisión de la operación" />
+      <Suspense fallback={<div className="mb-6 h-12 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+        <SupervisionTabs active={filters.tab} />
+      </Suspense>
+      <Suspense
+        fallback={
+          <div className="mb-6 grid animate-pulse gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-6" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-9 rounded-lg bg-muted" />
+            ))}
+          </div>
+        }
+      >
+        <GlobalFilters
+          filters={filters}
+          paises={paises.map((p) => ({ id: p.id, name: p.name }))}
+          departamentos={departamentos.map((d) => ({
+            id: d.id,
+            name: d.name,
+            parentId: d.country_id,
+          }))}
+          municipios={municipios.map((m) => ({
+            id: m.id,
+            name: m.name,
+            parentId: m.departamento_id,
+          }))}
+          sedes={sedes.map((s) => ({ id: s.id, name: s.name }))}
+          programas={programas.map((p) => ({ id: p.id, name: p.name }))}
+        />
+      </Suspense>
+      <div
+        key={`${filters.tab}-${filters.desde}-${filters.hasta}-${filters.sedeId}-${filters.programaId}-${filters.paisId}-${filters.departamentoId}-${filters.municipioId}-${filters.granularidad}`}
+      >
+        <TabErrorBoundary>
+          <Suspense fallback={<Skeleton />}>{content}</Suspense>
+        </TabErrorBoundary>
+      </div>
+    </>
+  )
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const user = await getCurrentUser()
+  if (!user) redirect("/login")
+
+  if (user.role === "COORDINADOR_GENERAL" || user.role === "COORDINADOR_PAIS") {
+    const params = await searchParams
+    const filters = parseSupervisionParams(params)
+    return <SupervisionDashboard user={user} filters={filters} />
+  }
+
+  const data = await getDashboardData(user)
+  return <GenericDashboard data={data} />
 }
