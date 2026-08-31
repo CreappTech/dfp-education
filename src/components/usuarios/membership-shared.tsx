@@ -20,22 +20,21 @@ export const ASSIGNABLE_ROLES: UserRole[] = ROLES.filter(
   (r) => r !== "COORDINADOR_GENERAL",
 )
 
-export type ScopeKind = "none" | "country" | "sede" | "programa-sede" | "tutor"
+export type ScopeKind = "none" | "country" | "programa" | "tutor"
 
 export function scopeKindFor(role: UserRole): ScopeKind {
   switch (role) {
     case "COORDINADOR_GENERAL":
-    case "OFICIAL_DATOS":
       return "none"
     case "COORDINADOR_PAIS":
       return "country"
-    case "COORDINADOR_SEDE":
-      return "sede"
     case "COORDINADOR_PROGRAMA":
     case "PSICOSOCIAL":
-      return "programa-sede"
+      return "programa"
+    case "COORDINADOR_SEDE":
+    case "OFICIAL_DATOS":
     case "TUTOR_GRUPO":
-      return "tutor"
+      return "none"
   }
 }
 
@@ -60,6 +59,8 @@ export function RoleScopeFields({
 }: RoleScopeFieldsProps) {
   const kind = scopeKindFor(role)
 
+  const showSede = role !== "COORDINADOR_GENERAL"
+
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -78,6 +79,22 @@ export function RoleScopeFields({
         </Select>
       </div>
 
+      {showSede && (
+        <div>
+          <Label htmlFor="sedeId">Sede</Label>
+          <Select id="sedeId" name="sedeId" required defaultValue={sedeId ?? ""}>
+            <option value="" disabled>
+              Seleccionar sede
+            </option>
+            {scopes.sedes.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+
       {kind === "country" && (
         <div>
           <Label htmlFor="countryId">País</Label>
@@ -94,51 +111,20 @@ export function RoleScopeFields({
         </div>
       )}
 
-      {kind === "sede" && (
+      {kind === "programa" && (
         <div>
-          <Label htmlFor="sedeId">Sede</Label>
-          <Select id="sedeId" name="sedeId" defaultValue={sedeId ?? ""}>
+          <Label htmlFor="programaId">Programa</Label>
+          <Select id="programaId" name="programaId" defaultValue={programaId ?? ""}>
             <option value="" disabled>
-              Seleccionar sede
+              Seleccionar programa
             </option>
-            {scopes.sedes.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
+            {scopes.programas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
               </option>
             ))}
           </Select>
         </div>
-      )}
-
-      {kind === "programa-sede" && (
-        <>
-          <div>
-            <Label htmlFor="programaId">Programa</Label>
-            <Select id="programaId" name="programaId" defaultValue={programaId ?? ""}>
-              <option value="" disabled>
-                Seleccionar programa
-              </option>
-              {scopes.programas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="sedeId">Sede</Label>
-            <Select id="sedeId" name="sedeId" defaultValue={sedeId ?? ""}>
-              <option value="" disabled>
-                Seleccionar sede
-              </option>
-              {scopes.sedes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </>
       )}
 
       {kind === "tutor" && (

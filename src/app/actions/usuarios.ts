@@ -79,6 +79,10 @@ export async function createUserAction(input: {
 
   const { email, fullName, password, role, sedeId, programaId, countryId } = parsed.data
 
+  if (role !== "COORDINADOR_GENERAL" && !sedeId) {
+    return { ok: false, error: "La sede es obligatoria para este rol." }
+  }
+
   let userId: string
   try {
     const res = await adminCreateUser(email, fullName, password)
@@ -182,6 +186,10 @@ export async function editMembershipAction(input: {
 
   const { membershipId, role, sedeId, programaId, countryId, isActive, userId, fullName, password } =
     parsed.data
+
+  if (role !== "COORDINADOR_GENERAL" && !sedeId) {
+    return { ok: false, error: "La sede es obligatoria para este rol." }
+  }
 
   if (userId && fullName) {
     const profile = await adminUpdateProfile(userId, fullName, password)
