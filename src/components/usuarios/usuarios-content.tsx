@@ -68,6 +68,31 @@ function AsignacionChip({ estado }: { estado: 'pendiente' | 'asignado' }) {
   ) : null
 }
 
+interface RowData {
+  u: AdminUser
+  m: Membership | null
+  sedeName: string | null
+  programaName: string | null
+}
+
+function resolveRow(
+  u: AdminUser,
+  membershipsByUser: Record<string, Membership[]>,
+  scopeOptions: Scopes,
+): RowData {
+  const m = (membershipsByUser[u.id] ?? []).find((x) => x.is_active) ?? null
+
+  const sedeName = m
+    ? scopeName(scopeOptions.sedes, m.sede_id) ??
+      (m.country_id
+        ? `País: ${scopeName(scopeOptions.countries, m.country_id) ?? "—"}`
+        : null)
+    : null
+  const programaName = m ? scopeName(scopeOptions.programas, m.programa_id) : null
+
+  return { u, m, sedeName, programaName }
+}
+
 function RowActions({
   membership,
   isSelf,
@@ -128,6 +153,74 @@ function RowActions({
   )
 }
 
+function MobileUserCard({
+  row,
+  isSelf,
+  onEdit,
+}: {
+  row: RowData
+  isSelf: boolean
+  onEdit: () => void
+}) {
+  const { u, m, sedeName, programaName } = row
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <span className="text-xs font-semibold text-primary">
+              {initials(u.fullName)}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-foreground">{u.fullName}</p>
+            <p className="truncate text-sm text-muted-foreground">
+              {u.email ?? "Sin correo"}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+              m ? ROLE_COLORS[m.role] : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {m ? ROLE_LABELS[m.role] : "Sin rol"}
+          </span>
+          {m && (
+            <div className="flex gap-1">
+              <EstadoChip active={m.is_active} />
+              <AsignacionChip estado={m.estado_asignacion} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+        <div>
+          <p className="text-xs text-muted-foreground">Sede</p>
+          <p className="truncate text-foreground">{sedeName ?? "—"}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Programa</p>
+          <p className="truncate text-foreground">{programaName ?? "—"}</p>
+        </div>
+      </div>
+
+      {m && (
+        <div className="flex justify-end">
+          <RowActions
+            membership={m}
+            isSelf={isSelf}
+            onEdit={onEdit}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function UsuariosContent({
   users,
   membershipsByUser,
@@ -178,95 +271,107 @@ export function UsuariosContent({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  <th className="px-5 py-3">Nombre</th>
-                  <th className="px-5 py-3">Correo</th>
-                  <th className="px-5 py-3">Rol</th>
-                  <th className="px-5 py-3">Sede</th>
-                  <th className="px-5 py-3">Programa</th>
-                  <th className="px-5 py-3">Estado</th>
-                  <th className="px-5 py-3 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+          <>
+            <div className="md:hidden">
+              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
                 {pagedUsers.map((u) => {
-                  const m =
-                    (membershipsByUser[u.id] ?? []).find((x) => x.is_active) ?? null
-
-                  const sedeName = m
-                    ? scopeName(scopeOptions.sedes, m.sede_id) ??
-                      (m.country_id
-                        ? `País: ${scopeName(scopeOptions.countries, m.country_id) ?? "—"}`
-                        : null)
-                    : null
-                  const programaName = m
-                    ? scopeName(scopeOptions.programas, m.programa_id)
-                    : null
-
+                  const row = resolveRow(u, membershipsByUser, scopeOptions)
                   return (
-                    <tr
+                    <MobileUserCard
                       key={u.id}
-                      className="border-b border-border last:border-0 hover:bg-background"
-                    >
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                            <span className="text-xs font-semibold text-primary">
-                              {initials(u.fullName)}
-                            </span>
-                          </div>
-                          <p className="truncate font-semibold text-foreground">
-                            {u.fullName}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="max-w-[220px] truncate px-5 py-3 text-muted-foreground">
-                        {u.email ?? "Sin correo"}
-                      </td>
-                      <td className="px-5 py-3">
-                        {m ? (
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[m.role]}`}
-                          >
-                            {ROLE_LABELS[m.role]}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">Sin rol</span>
-                        )}
-                      </td>
-                      <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
-                        {sedeName ?? "—"}
-                      </td>
-                      <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
-                        {programaName ?? "—"}
-                      </td>
-                      <td className="px-5 py-3">
-                        {m ? (
-                          <div className="flex flex-col gap-1">
-                            <EstadoChip active={m.is_active} />
-                            <AsignacionChip estado={m.estado_asignacion} />
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="px-5 py-3">
-                        {m && (
-                          <RowActions
-                            membership={m}
-                            isSelf={u.id === currentUserId}
-                            onEdit={() =>
-                              setDialog({ mode: "edit", membership: m, user: u })
-                            }
-                          />
-                        )}
-                      </td>
-                    </tr>
+                      row={row}
+                      isSelf={u.id === currentUserId}
+                      onEdit={() =>
+                        setDialog({ mode: "edit", membership: row.m!, user: u })
+                      }
+                    />
                   )
                 })}
-              </tbody>
-            </table>
+              </div>
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <th className="px-5 py-3">Nombre</th>
+                    <th className="px-5 py-3">Correo</th>
+                    <th className="px-5 py-3">Rol</th>
+                    <th className="px-5 py-3">Sede</th>
+                    <th className="px-5 py-3">Programa</th>
+                    <th className="px-5 py-3">Estado</th>
+                    <th className="px-5 py-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedUsers.map((u) => {
+                    const { m, sedeName, programaName } = resolveRow(
+                      u,
+                      membershipsByUser,
+                      scopeOptions,
+                    )
+                    return (
+                      <tr
+                        key={u.id}
+                        className="border-b border-border last:border-0 hover:bg-background"
+                      >
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                              <span className="text-xs font-semibold text-primary">
+                                {initials(u.fullName)}
+                              </span>
+                            </div>
+                            <p className="truncate font-semibold text-foreground">
+                              {u.fullName}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="max-w-[220px] truncate px-5 py-3 text-muted-foreground">
+                          {u.email ?? "Sin correo"}
+                        </td>
+                        <td className="px-5 py-3">
+                          {m ? (
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[m.role]}`}
+                            >
+                              {ROLE_LABELS[m.role]}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Sin rol</span>
+                          )}
+                        </td>
+                        <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
+                          {sedeName ?? "—"}
+                        </td>
+                        <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
+                          {programaName ?? "—"}
+                        </td>
+                        <td className="px-5 py-3">
+                          {m ? (
+                            <div className="flex flex-col gap-1">
+                              <EstadoChip active={m.is_active} />
+                              <AsignacionChip estado={m.estado_asignacion} />
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="px-5 py-3">
+                          {m && (
+                            <RowActions
+                              membership={m}
+                              isSelf={u.id === currentUserId}
+                              onEdit={() =>
+                                setDialog({ mode: "edit", membership: m, user: u })
+                              }
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {users.length > PAGE_SIZE && (
               <div className="flex items-center justify-between border-t border-border px-5 py-3">
@@ -297,7 +402,7 @@ export function UsuariosContent({
                 </div>
               </div>
             )}
-          </div>
+          </>
         )}
       </Card>
 

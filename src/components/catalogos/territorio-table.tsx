@@ -200,7 +200,7 @@ function TerritorioDialog({ dialog, onClose }: TerritorioDialogProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-xl bg-card p-5 shadow-xl">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
@@ -296,6 +296,45 @@ function TerritorioDialog({ dialog, onClose }: TerritorioDialogProps) {
             </Button>
           </div>
         </form>
+      </div>
+    </div>
+  )
+}
+
+function MobileTerritorioCard({
+  row,
+  nivel,
+  onEdit,
+}: {
+  row: TerritorioRow
+  nivel: Nivel
+  onEdit: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-foreground">{row.name}</p>
+          <p className="text-xs text-muted-foreground">{NIVEL_LABELS[nivel]}</p>
+        </div>
+        <EstadoChip active={row.is_active} />
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+        <div>
+          <p className="text-xs text-muted-foreground">Pertenece a</p>
+          <p className="truncate text-foreground">{row.parent ?? "—"}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Código</p>
+          <p className="truncate text-foreground">{row.code ?? "—"}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={onEdit} className="gap-2">
+          <Pencil className="h-3.5 w-3.5" />
+          Editar
+        </Button>
+        <ToggleActive row={row} nivel={nivel} />
       </div>
     </div>
   )
@@ -472,54 +511,69 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Nivel</TableHead>
-                  <TableHead>Pertenece a</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <>
+            <div className="md:hidden">
+              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
                 {pagedRows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="font-medium text-foreground">
-                      {row.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {NIVEL_LABELS[currentLevel]}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {row.parent ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {row.code ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <EstadoChip active={row.is_active} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEdit(row)}
-                          className="gap-2"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Editar
-                        </Button>
-                        <ToggleActive key={row.id} row={row} nivel={currentLevel} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <MobileTerritorioCard
+                    key={row.id}
+                    row={row}
+                    nivel={currentLevel}
+                    onEdit={() => openEdit(row)}
+                  />
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nombre</TableHead>
+                    <TableHead>Nivel</TableHead>
+                    <TableHead>Pertenece a</TableHead>
+                    <TableHead>Código</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedRows.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell className="font-medium text-foreground">
+                        {row.name}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {NIVEL_LABELS[currentLevel]}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {row.parent ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {row.code ?? "—"}
+                      </TableCell>
+                      <TableCell>
+                        <EstadoChip active={row.is_active} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEdit(row)}
+                            className="gap-2"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Editar
+                          </Button>
+                          <ToggleActive key={row.id} row={row} nivel={currentLevel} />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
 
             {rows.length > PAGE_SIZE && (
               <div className="flex items-center justify-between border-t border-border px-5 py-3">
@@ -550,7 +604,7 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
                 </div>
               </div>
             )}
-          </div>
+          </>
         )}
       </Card>
 

@@ -80,7 +80,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg rounded-xl bg-card p-5 shadow-xl">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-2">
             {isEdit ? (
@@ -137,7 +137,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
           {!isEdit && (
             <div>
               <Label htmlFor="user-email">Correo electrónico</Label>
-              <div className="relative flex items-center mt-1">
+              <div className="relative mt-1 flex items-center">
                 <Mail className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="user-email"
@@ -146,9 +146,9 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
                   required
                   minLength={1}
                   placeholder="usuario"
-                  className="pl-9 rounded-r-none"
+                  className="min-w-0 pl-9 rounded-r-none"
                 />
-                <span className="flex items-center px-3 h-9 border border-l-0 border-input bg-muted rounded-r-md text-sm text-muted-foreground whitespace-nowrap">
+                <span className="flex shrink-0 items-center px-3 h-9 border border-l-0 border-input bg-muted rounded-r-md text-sm text-muted-foreground whitespace-nowrap">
                   @dfp.edu.co
                 </span>
               </div>
@@ -231,7 +231,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
             <p className="text-sm text-destructive">{result.error}</p>
           )}
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancelar
             </Button>

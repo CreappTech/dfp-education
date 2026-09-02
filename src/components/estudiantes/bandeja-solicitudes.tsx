@@ -62,7 +62,7 @@ function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -233,6 +233,104 @@ function RechazarModal({ solicitud, onClose }: { solicitud: SolicitudBandejaRow;
   )
 }
 
+function SolicitudActions({
+  s,
+  onVer,
+  onConfirmar,
+  onRechazar,
+}: {
+  s: SolicitudBandejaRow
+  onVer: () => void
+  onConfirmar: () => void
+  onRechazar: () => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={onVer}>
+        Ver
+      </Button>
+      {s.estado === "pendiente" ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1 text-emerald-700 hover:text-emerald-800"
+            onClick={onConfirmar}
+          >
+            <Check className="h-3.5 w-3.5" /> Confirmar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1 text-red-700 hover:text-red-800"
+            onClick={onRechazar}
+          >
+            <X className="h-3.5 w-3.5" /> Rechazar
+          </Button>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function MobileSolicitudCard({
+  s,
+  onVer,
+  onConfirmar,
+  onRechazar,
+}: {
+  s: SolicitudBandejaRow
+  onVer: () => void
+  onConfirmar: () => void
+  onRechazar: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-foreground">
+            {s.nombres} {s.apellidos}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {edadDe(s.fecha_nacimiento)} años · {s.numero_documento} ({s.tipo_documento})
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {s.sedes?.name ?? "—"}
+            {s.programas?.name ? ` · ${s.programas.name}` : ""}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span
+            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${SOLICITUD_ESTADO_COLORS[s.estado]}`}
+          >
+            {SOLICITUD_ESTADO_LABELS[s.estado]}
+          </span>
+          <span
+            className={
+              s.via === "publica"
+                ? "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                : "inline-flex rounded-full bg-[#EFF4FF] px-2 py-0.5 text-xs text-primary"
+            }
+          >
+            {s.via === "publica" ? "Pública" : "Interna"}
+          </span>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Recibida: {formatearFecha(s.created_at)}</p>
+      <div className="flex justify-end">
+        <SolicitudActions
+          s={s}
+          onVer={onVer}
+          onConfirmar={onConfirmar}
+          onRechazar={onRechazar}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: BandejaSolicitudesProps) {
   const router = useRouter()
   const [ver, setVer] = useState<SolicitudBandejaRow | null>(null)
@@ -283,7 +381,7 @@ export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: Bande
             </Button>
           ))}
         </div>
-        <div className="ml-auto w-56">
+        <div className="ml-auto w-full sm:w-56">
           <Select value={sedeId ?? ""} onChange={(e) => filtrarPorSede(e.target.value)}>
             <option value="">Todas las sedes</option>
             {sedes.map((s) => (
@@ -298,85 +396,80 @@ export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: Bande
           <p className="text-sm text-muted-foreground">No hay solicitudes para los filtros seleccionados.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Participante</TableHead>
-                <TableHead>Documento</TableHead>
-                <TableHead>Sede / Programa</TableHead>
-                <TableHead>Vía</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead>Recibida</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        <>
+          <div className="md:hidden">
+            <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
               {solicitudes.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell>
-                    <span className="font-medium text-foreground">{s.nombres} {s.apellidos}</span>
-                    <span className="block text-xs text-muted-foreground">{edadDe(s.fecha_nacimiento)} años</span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {s.numero_documento}
-                    <span className="block text-xs">{s.tipo_documento}</span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {s.sedes?.name ?? "—"}
-                    <span className="block text-xs">{s.programas?.name ?? ""}</span>
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={
-                        s.via === "publica"
-                          ? "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
-                          : "inline-flex rounded-full bg-[#EFF4FF] px-2 py-0.5 text-xs text-primary"
-                      }
-                    >
-                      {s.via === "publica" ? "Pública" : "Interna"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${SOLICITUD_ESTADO_COLORS[s.estado]}`}>
-                      {SOLICITUD_ESTADO_LABELS[s.estado]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{formatearFecha(s.created_at)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setVer(s)}>
-                        Ver
-                      </Button>
-                      {s.estado === "pendiente" ? (
-                        <>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="gap-1 text-emerald-700 hover:text-emerald-800"
-                            onClick={() => setConfirmar(s)}
-                          >
-                            <Check className="h-3.5 w-3.5" /> Confirmar
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="gap-1 text-red-700 hover:text-red-800"
-                            onClick={() => setRechazar(s)}
-                          >
-                            <X className="h-3.5 w-3.5" /> Rechazar
-                          </Button>
-                        </>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <MobileSolicitudCard
+                  key={s.id}
+                  s={s}
+                  onVer={() => setVer(s)}
+                  onConfirmar={() => setConfirmar(s)}
+                  onRechazar={() => setRechazar(s)}
+                />
               ))}
-            </TableBody>
-          </Table>
-        </div>
+            </div>
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Participante</TableHead>
+                  <TableHead>Documento</TableHead>
+                  <TableHead>Sede / Programa</TableHead>
+                  <TableHead>Vía</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Recibida</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {solicitudes.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell>
+                      <span className="font-medium text-foreground">{s.nombres} {s.apellidos}</span>
+                      <span className="block text-xs text-muted-foreground">{edadDe(s.fecha_nacimiento)} años</span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {s.numero_documento}
+                      <span className="block text-xs">{s.tipo_documento}</span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {s.sedes?.name ?? "—"}
+                      <span className="block text-xs">{s.programas?.name ?? ""}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={
+                          s.via === "publica"
+                            ? "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                            : "inline-flex rounded-full bg-[#EFF4FF] px-2 py-0.5 text-xs text-primary"
+                        }
+                      >
+                        {s.via === "publica" ? "Pública" : "Interna"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${SOLICITUD_ESTADO_COLORS[s.estado]}`}>
+                        {SOLICITUD_ESTADO_LABELS[s.estado]}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{formatearFecha(s.created_at)}</TableCell>
+                    <TableCell className="text-right">
+                      <SolicitudActions
+                        s={s}
+                        onVer={() => setVer(s)}
+                        onConfirmar={() => setConfirmar(s)}
+                        onRechazar={() => setRechazar(s)}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
 
       {ver ? <DetalleSolicitud solicitud={ver} onClose={() => setVer(null)} /> : null}

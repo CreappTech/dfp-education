@@ -20,9 +20,9 @@ export default function SeguimientoPage() {
             El módulo de seguimiento académico estará disponible próximamente.
           </p>
         </div>
-        <div className="grid grid-cols-3 border-t border-border">
+        <div className="grid grid-cols-1 gap-y-2 border-t border-border sm:grid-cols-3">
           {["Por Comenzar", "En Progreso", "Completado"].map((label) => (
-            <div key={label} className="p-6 text-center border-r border-border last:border-r-0">
+            <div key={label} className="p-6 text-center border-b sm:border-b-0 sm:border-r sm:last:border-r-0">
               <p className="text-2xl font-bold text-foreground">0</p>
               <p className="text-xs text-muted-foreground mt-1">{label}</p>
             </div>
