@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
+import Link from "next/link"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { SupervisionTabs } from "@/components/dashboard/supervision/supervision-tabs"
 import { GlobalFilters } from "@/components/dashboard/supervision/global-filters"
 import { TabResumen } from "@/components/dashboard/supervision/tab-resumen"
@@ -24,8 +26,9 @@ import {
   getProgramasCatalogo,
   getSedesParaBandeja,
 } from "@/lib/dal"
+import { getPendingCoordinators } from "@/lib/dal/memberships"
 import { parseSupervisionParams } from "@/modules/supervision/dashboard/query-params"
-import { Users, BookOpen, MapPin, ArrowUpRight, Clock } from "lucide-react"
+import { Users, BookOpen, MapPin, ArrowUpRight, Clock, UserCog, TriangleAlert } from "lucide-react"
 
 export const dynamic = "force-dynamic"
 
@@ -135,6 +138,49 @@ function GenericDashboard({ data }: { data: Awaited<ReturnType<typeof getDashboa
   )
 }
 
+async function PendingCoordinators() {
+  const pending = await getPendingCoordinators()
+
+  if (pending.length === 0) return null
+
+  return (
+    <Card className="border-amber-200 bg-amber-50 p-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
+          <TriangleAlert className="h-4 w-4 text-amber-600" />
+        </div>
+        <div className="flex-1">
+          <h3 className="text-sm font-semibold text-amber-900">
+            Coordinadores pendientes de asignación
+          </h3>
+          <p className="mt-1 text-xs text-amber-700">
+            {pending.length} coordinador{pending.length !== 1 ? "es" : ""} esperando asignación de programa/sede.
+          </p>
+          <div className="mt-3 space-y-2">
+            {pending.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between rounded-lg bg-white/60 px-3 py-2"
+              >
+                <div>
+                  <p className="text-sm font-medium text-foreground">{p.fullName}</p>
+                  <p className="text-xs text-muted-foreground">{p.email}</p>
+                </div>
+                <Link href="/usuarios">
+                  <Button variant="outline" size="sm" className="gap-1.5">
+                    <UserCog className="h-3.5 w-3.5" />
+                    Asignar
+                  </Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 async function SupervisionDashboard({
   user,
   filters,
@@ -186,6 +232,11 @@ async function SupervisionDashboard({
   return (
     <>
       <PageHeader title={title} description="Dashboard de supervisión de la operación" />
+      {user!.role === "COORDINADOR_GENERAL" && (
+        <Suspense fallback={null}>
+          <PendingCoordinators />
+        </Suspense>
+      )}
       <Suspense fallback={<div className="mb-6 h-12 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
         <SupervisionTabs active={filters.tab} />
       </Suspense>

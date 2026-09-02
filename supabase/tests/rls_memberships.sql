@@ -47,7 +47,8 @@ VALUES
   ('f0000000-0000-4000-8000-000000000004', 'RLS TutorA',      'TUTOR_GRUPO'),
   ('f0000000-0000-4000-8000-000000000005', 'RLS TutorB',      'TUTOR_GRUPO'),
   ('f0000000-0000-4000-8000-000000000006', 'RLS Coord Pais B','TUTOR_GRUPO'),
-  ('f0000000-0000-4000-8000-000000000007', 'RLS Coord Pais A','TUTOR_GRUPO')
+  ('f0000000-0000-4000-8000-000000000007', 'RLS Coord Pais A','TUTOR_GRUPO'),
+  ('f0000000-0000-4000-8000-000000000008', 'RLS Coord Pendiente','TUTOR_GRUPO')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.memberships (user_id, role, sede_id, programa_id, country_id)
@@ -59,7 +60,8 @@ VALUES
   ('f0000000-0000-4000-8000-000000000004', 'TUTOR_GRUPO', 'f3333333-0000-4000-8000-000000000001', 'f4444444-0000-4000-8000-000000000001', NULL),
   ('f0000000-0000-4000-8000-000000000005', 'TUTOR_GRUPO', 'f3333333-0000-4000-8000-000000000001', 'f4444444-0000-4000-8000-000000000002', NULL),
   ('f0000000-0000-4000-8000-000000000006', 'COORDINADOR_PAIS', NULL, NULL, 'f1111111-0000-4000-8000-000000000002'),
-  ('f0000000-0000-4000-8000-000000000007', 'COORDINADOR_PAIS', NULL, NULL, 'f1111111-0000-4000-8000-000000000001')
+  ('f0000000-0000-4000-8000-000000000007', 'COORDINADOR_PAIS', NULL, NULL, 'f1111111-0000-4000-8000-000000000001'),
+  ('f0000000-0000-4000-8000-000000000008', 'COORDINADOR_PROGRAMA', NULL, NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 -- Contextos activos
@@ -141,9 +143,10 @@ BEGIN
     'f0000000-0000-4000-8000-000000000004',
     'f0000000-0000-4000-8000-000000000005',
     'f0000000-0000-4000-8000-000000000006',
-    'f0000000-0000-4000-8000-000000000007'
+    'f0000000-0000-4000-8000-000000000007',
+    'f0000000-0000-4000-8000-000000000008'
   )) INTO n FROM public.memberships;
-  IF n <> 8 THEN RAISE EXCEPTION 'T2 fail: general ve %/8 membresías fixture', n; END IF;
+  IF n <> 9 THEN RAISE EXCEPTION 'T2 fail: general ve %/9 membresías fixture', n; END IF;
 END $$;
 
 -- Gestiona membresías y registra auditoría (transaccional)
@@ -152,7 +155,7 @@ DECLARE v_id uuid;
 BEGIN
   PERFORM public.crear_membresia(
     'f0000000-0000-4000-8000-000000000004',
-    'OFICIAL_DATOS',
+    'TUTOR_GRUPO',
     NULL, NULL, NULL,
     true, NULL, NULL
   );
@@ -299,6 +302,47 @@ END $$;
 RESET ROLE;
 
 -- ============================================================
+-- T6. COORDINADOR_PROGRAMA pendiente: ve solo su perfil
+-- ============================================================
+-- Simular un usuario con estado_asignacion = 'pendiente'
+UPDATE public.memberships
+SET estado_asignacion = 'pendiente'
+WHERE user_id = 'f0000000-0000-4000-8000-000000000008'
+  AND role = 'COORDINADOR_PROGRAMA';
+
+SET LOCAL request.jwt.claims = '{"sub":"f0000000-0000-4000-8000-000000000008","role":"authenticated"}';
+SET LOCAL role authenticated;
+
+DO $$
+DECLARE n int;
+DECLARE r public.user_role;
+BEGIN
+  SELECT public.user_role() INTO r;
+  IF r <> 'COORDINADOR_PROGRAMA' THEN RAISE EXCEPTION 'T6 fail: rol %', r; END IF;
+
+  -- Pendiente coordinador should see no one (fail-closed RLS)
+  SELECT count(*) INTO n FROM public.perfiles;
+  IF n <> 0 THEN RAISE EXCEPTION 'T6 fail: pendiente ve % perfiles', n; END IF;
+
+  -- Should not be able to manage memberships
+  BEGIN
+    PERFORM public.crear_membresia('f0000000-0000-4000-8000-000000000008', 'TUTOR_GRUPO', NULL, NULL, NULL, true, NULL, NULL);
+    RAISE EXCEPTION 'T6 fail: pendiente pudo crear membresía';
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%COORDINADOR_GENERAL%' THEN RAISE; END IF;
+  END;
+END $$;
+
+RESET ROLE;
+
+-- Restore estado_asignacion
+UPDATE public.memberships
+SET estado_asignacion = 'asignado'
+WHERE user_id = 'f0000000-0000-4000-8000-000000000008'
+  AND role = 'COORDINADOR_PROGRAMA';
+
+-- ============================================================
 -- Cleanup
 -- ============================================================
 -- audit_log es append-only: se deshabilita su trigger durante el
@@ -318,7 +362,8 @@ DELETE FROM public.perfiles WHERE id IN (
   'f0000000-0000-4000-8000-000000000004',
   'f0000000-0000-4000-8000-000000000005',
   'f0000000-0000-4000-8000-000000000006',
-  'f0000000-0000-4000-8000-000000000007'
+  'f0000000-0000-4000-8000-000000000007',
+  'f0000000-0000-4000-8000-000000000008'
 );
 
 DELETE FROM public.sedes WHERE id = 'f3333333-0000-4000-8000-000000000001';

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/dal"
 import { getScopeNames } from "@/lib/dal/memberships"
 import { DashboardShell } from "@/components/dashboard/shell"
+import { PendienteAsignacion } from "@/components/usuarios/pendiente-asignacion"
 
 export default async function DashboardLayout({
   children,
@@ -12,6 +13,11 @@ export default async function DashboardLayout({
 
   if (!user) {
     redirect("/login")
+  }
+
+  // Users with pendiente assignment see the pending screen instead of the dashboard
+  if (user.isPendingAssignment) {
+    return <PendienteAsignacion fullName={user.fullName} />
   }
 
   const contextLabels = await getScopeNames(user.memberships)

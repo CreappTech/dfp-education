@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { KeyRound, Mail, Plus, RefreshCw, UserPen, X } from "lucide-react"
+import { Eye, EyeOff, KeyRound, Mail, Plus, RefreshCw, UserPen, X } from "lucide-react"
 import { editMembershipAction, createUserAction } from "@/app/actions/usuarios"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,6 +40,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
 
   const [role, setRole] = useState<UserRole>(membership?.role ?? "TUTOR_GRUPO")
   const [isActive, setIsActive] = useState<boolean>(membership?.is_active ?? true)
+  const [showPassword, setShowPassword] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; error?: string }>({ ok: true })
   const [isPending, startTransition] = useTransition()
 
@@ -66,7 +67,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
             isActive,
           })
         : await createUserAction({
-            email: fd.get("email")?.toString() ?? "",
+            email: `${fd.get("email-username")?.toString() ?? ""}@dfp.edu.co`,
             fullName,
             password,
             ...payload,
@@ -136,16 +137,20 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
           {!isEdit && (
             <div>
               <Label htmlFor="user-email">Correo electrónico</Label>
-              <div className="relative mt-1">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <div className="relative flex items-center mt-1">
+                <Mail className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="user-email"
-                  name="email"
-                  type="email"
+                  name="email-username"
+                  type="text"
                   required
-                  placeholder="usuario@dfp.edu.co"
-                  className="pl-9"
+                  minLength={1}
+                  placeholder="usuario"
+                  className="pl-9 rounded-r-none"
                 />
+                <span className="flex items-center px-3 h-9 border border-l-0 border-input bg-muted rounded-r-md text-sm text-muted-foreground whitespace-nowrap">
+                  @dfp.edu.co
+                </span>
               </div>
             </div>
           )}
@@ -160,6 +165,12 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
             countryId={membership?.country_id ?? undefined}
           />
 
+          {role === "COORDINADOR_PROGRAMA" && !isEdit && (
+            <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
+              El coordinador de programa nacerá en estado <strong>pendiente de asignación</strong>. Un administrador debe asignarle sede y programa posteriormente.
+            </p>
+          )}
+
           <div>
             <Label htmlFor="user-password">
               {isEdit ? "Nueva contraseña (opcional)" : "Contraseña"}
@@ -169,13 +180,28 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
               <Input
                 id="user-password"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required={!isEdit}
                 minLength={8}
                 autoComplete="new-password"
                 placeholder={isEdit ? "Déjala en blanco para no cambiarla" : "Mínimo 8 caracteres"}
-                className="pl-9"
+                className="pl-9 pr-10"
               />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-0 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                tabIndex={-1}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </Button>
             </div>
           </div>
 

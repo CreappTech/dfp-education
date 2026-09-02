@@ -288,6 +288,7 @@ export type Database = {
         Row: {
           country_id: string | null
           created_at: string
+          estado_asignacion: string
           id: string
           is_active: boolean
           programa_id: string | null
@@ -299,6 +300,7 @@ export type Database = {
         Insert: {
           country_id?: string | null
           created_at?: string
+          estado_asignacion?: string
           id?: string
           is_active?: boolean
           programa_id?: string | null
@@ -310,6 +312,7 @@ export type Database = {
         Update: {
           country_id?: string | null
           created_at?: string
+          estado_asignacion?: string
           id?: string
           is_active?: boolean
           programa_id?: string | null
@@ -663,6 +666,7 @@ export type Database = {
         Returns: {
           country_id: string | null
           created_at: string
+          estado_asignacion: string
           id: string
           is_active: boolean
           programa_id: string | null
@@ -692,6 +696,7 @@ export type Database = {
       crear_membresia: {
         Args: {
           p_country_id?: string
+          p_estado_asignacion?: string
           p_ip?: unknown
           p_is_active?: boolean
           p_programa_id?: string
@@ -708,6 +713,7 @@ export type Database = {
       editar_membresia: {
         Args: {
           p_country_id?: string
+          p_estado_asignacion?: string
           p_ip?: unknown
           p_is_active?: boolean
           p_membership_id: string
@@ -755,8 +761,6 @@ export type Database = {
         | "COORDINADOR_SEDE"
         | "TUTOR_GRUPO"
         | "COORDINADOR_PROGRAMA"
-        | "OFICIAL_DATOS"
-        | "PSICOSOCIAL"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -890,8 +894,6 @@ export const Constants = {
         "COORDINADOR_SEDE",
         "TUTOR_GRUPO",
         "COORDINADOR_PROGRAMA",
-        "OFICIAL_DATOS",
-        "PSICOSOCIAL",
       ],
     },
   },

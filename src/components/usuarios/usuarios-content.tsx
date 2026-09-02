@@ -60,6 +60,14 @@ function EstadoChip({ active }: { active: boolean }) {
   )
 }
 
+function AsignacionChip({ estado }: { estado: 'pendiente' | 'asignado' }) {
+  return estado === 'pendiente' ? (
+    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+      Pendiente
+    </span>
+  ) : null
+}
+
 function RowActions({
   membership,
   isSelf,
@@ -236,7 +244,12 @@ export function UsuariosContent({
                         {programaName ?? "—"}
                       </td>
                       <td className="px-5 py-3">
-                        {m ? <EstadoChip active={m.is_active} /> : null}
+                        {m ? (
+                          <div className="flex flex-col gap-1">
+                            <EstadoChip active={m.is_active} />
+                            <AsignacionChip estado={m.estado_asignacion} />
+                          </div>
+                        ) : null}
                       </td>
                       <td className="px-5 py-3">
                         {m && (

@@ -11,8 +11,6 @@ export const ROLES: UserRole[] = [
   "COORDINADOR_PAIS",
   "COORDINADOR_PROGRAMA",
   "COORDINADOR_SEDE",
-  "OFICIAL_DATOS",
-  "PSICOSOCIAL",
   "TUTOR_GRUPO",
 ]
 
@@ -29,10 +27,9 @@ export function scopeKindFor(role: UserRole): ScopeKind {
     case "COORDINADOR_PAIS":
       return "country"
     case "COORDINADOR_PROGRAMA":
-    case "PSICOSOCIAL":
-      return "programa"
+      // Sin sede ni programa en este módulo (pendiente de asignación)
+      return "none"
     case "COORDINADOR_SEDE":
-    case "OFICIAL_DATOS":
     case "TUTOR_GRUPO":
       return "none"
   }
@@ -59,7 +56,7 @@ export function RoleScopeFields({
 }: RoleScopeFieldsProps) {
   const kind = scopeKindFor(role)
 
-  const showSede = role !== "COORDINADOR_GENERAL"
+  const showSede = role === "COORDINADOR_SEDE" || role === "TUTOR_GRUPO"
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

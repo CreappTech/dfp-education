@@ -106,6 +106,9 @@ export async function getCurrentUser(): Promise<DashboardUser | null> {
 
   const role: UserRole = active?.role ?? typedProfile.role
 
+  // Check if user is pending assignment (COORDINADOR_PROGRAMA without programa assigned)
+  const isPendingAssignment = active?.estado_asignacion === 'pendiente'
+
   // Territory of the active context (backwards-compatible shapes)
   let sedes: string[] = []
   let paises: string[] = []
@@ -137,6 +140,7 @@ export async function getCurrentUser(): Promise<DashboardUser | null> {
     sedeId: ctxIds?.sedeId ?? null,
     programaId: ctxIds?.programaId ?? null,
     countryId: ctxIds?.countryId ?? null,
+    isPendingAssignment,
   }
 }
 

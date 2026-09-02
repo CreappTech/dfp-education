@@ -9,8 +9,6 @@ export type UserRole =
   | 'COORDINADOR_SEDE'
   | 'TUTOR_GRUPO'
   | 'COORDINADOR_PROGRAMA'
-  | 'OFICIAL_DATOS'
-  | 'PSICOSOCIAL'
 
 export interface Profile {
   id: string
@@ -109,6 +107,7 @@ export interface Membership {
   programa_id: string | null
   country_id: string | null
   is_active: boolean
+  estado_asignacion: 'pendiente' | 'asignado'
   created_at: string
   updated_at: string
 }
@@ -140,6 +139,8 @@ export interface DashboardUser {
   sedeId: string | null
   programaId: string | null
   countryId: string | null
+  // Pendiente de asignación
+  isPendingAssignment: boolean
 }
 
 // Role display config
@@ -149,8 +150,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   COORDINADOR_SEDE: 'Coordinador de Sede',
   TUTOR_GRUPO: 'Tutor de Grupo',
   COORDINADOR_PROGRAMA: 'Coordinador de Programa',
-  OFICIAL_DATOS: 'Oficial de Datos',
-  PSICOSOCIAL: 'Psicosocial',
 }
 
 export const ROLE_COLORS: Record<UserRole, string> = {
@@ -159,8 +158,6 @@ export const ROLE_COLORS: Record<UserRole, string> = {
   COORDINADOR_SEDE: 'bg-[#EFF4FF] text-primary',
   TUTOR_GRUPO: 'bg-[#EFF4FF] text-primary',
   COORDINADOR_PROGRAMA: 'bg-[#EFF4FF] text-primary',
-  OFICIAL_DATOS: 'bg-[#EFF4FF] text-primary',
-  PSICOSOCIAL: 'bg-[#EFF4FF] text-primary',
 }
 
 // ---- Solicitudes (Formulario 1 / Intake) ------------------------------

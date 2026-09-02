@@ -2,7 +2,9 @@
 
 import { z } from "zod"
 import { refresh } from "next/cache"
+import { headers } from "next/headers"
 import { getCurrentUser } from "@/lib/dal"
+import { createClient } from "@/lib/supabase/server"
 import {
   createMembership,
   editMembership,
@@ -18,8 +20,6 @@ const roleEnum = z.enum([
   "COORDINADOR_SEDE",
   "TUTOR_GRUPO",
   "COORDINADOR_PROGRAMA",
-  "OFICIAL_DATOS",
-  "PSICOSOCIAL",
 ])
 
 const uuid = z.string().uuid().nullable().optional()
@@ -42,6 +42,16 @@ async function requireCoordinadorGeneral(): Promise<ActionState | null> {
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: "Sesión inválida." }
   if (user.role !== "COORDINADOR_GENERAL") {
+    const supabase = await createClient()
+    const h = await headers()
+    const ip = (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null) as string | null
+    const userAgent = h.get("user-agent") || null
+    await supabase.rpc("log_audit", {
+      p_action: "user.create.unauthorized",
+      p_entity: "user",
+      p_ip: ip,
+      p_user_agent: userAgent ?? undefined,
+    })
     return { ok: false, error: "Permiso denegado: se requiere Coordinador General." }
   }
   return null
@@ -79,9 +89,13 @@ export async function createUserAction(input: {
 
   const { email, fullName, password, role, sedeId, programaId, countryId } = parsed.data
 
-  if (role !== "COORDINADOR_GENERAL" && !sedeId) {
-    return { ok: false, error: "La sede es obligatoria para este rol." }
+  if (role === "COORDINADOR_SEDE" && !sedeId) {
+    return { ok: false, error: "La sede es obligatoria para Coordinador de Sede." }
   }
+  if (role === "COORDINADOR_PAIS" && !countryId) {
+    return { ok: false, error: "El país es obligatorio para Coordinador de País." }
+  }
+  // COORDINADOR_PROGRAMA: sede y programa son opcionales (pendiente de asignación)
 
   let userId: string
   try {
@@ -102,6 +116,7 @@ export async function createUserAction(input: {
     programaId,
     countryId,
     isActive: true,
+    estadoAsignacion: role === "COORDINADOR_PROGRAMA" && !programaId ? "pendiente" : "asignado",
   })
 
   if (membership.error) {
@@ -187,9 +202,13 @@ export async function editMembershipAction(input: {
   const { membershipId, role, sedeId, programaId, countryId, isActive, userId, fullName, password } =
     parsed.data
 
-  if (role !== "COORDINADOR_GENERAL" && !sedeId) {
-    return { ok: false, error: "La sede es obligatoria para este rol." }
+  if (role === "COORDINADOR_SEDE" && !sedeId) {
+    return { ok: false, error: "La sede es obligatoria para Coordinador de Sede." }
   }
+  if (role === "COORDINADOR_PAIS" && !countryId) {
+    return { ok: false, error: "El país es obligatorio para Coordinador de País." }
+  }
+  // COORDINADOR_PROGRAMA: sede y programa son opcionales (pendiente de asignación)
 
   if (userId && fullName) {
     const profile = await adminUpdateProfile(userId, fullName, password)
@@ -199,7 +218,14 @@ export async function editMembershipAction(input: {
     }
   }
 
-  const res = await editMembership(membershipId, { role, sedeId, programaId, countryId, isActive })
+  const res = await editMembership(membershipId, {
+    role,
+    sedeId,
+    programaId,
+    countryId,
+    isActive,
+    estadoAsignacion: role === "COORDINADOR_PROGRAMA" && !programaId ? "pendiente" : "asignado",
+  })
   if (res.error) {
     const detail = (res.error as { message?: string }).message
     console.error("editMembership failed:", res.error)

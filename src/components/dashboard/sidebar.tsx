@@ -139,6 +139,24 @@ const getNavSections = (role: UserRole) => {
         },
       ]
 
+    case "COORDINADOR_PROGRAMA":
+      return [
+        ...base,
+        {
+          label: "Gestión",
+          items: [
+            { href: "/dashboard/estudiantes", icon: Users, label: "Estudiantes" },
+            { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
+          ],
+        },
+        {
+          label: "Sistema",
+          items: [
+            { href: "/perfil", icon: User, label: "Mi Perfil" },
+          ],
+        },
+      ]
+
     default:
       return base
   }

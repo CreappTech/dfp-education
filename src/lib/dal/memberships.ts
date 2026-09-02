@@ -1,6 +1,14 @@
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { Membership, UserRole } from '@/types/database'
+
+export interface PendingCoordinator {
+  id: string
+  userId: string
+  fullName: string
+  email: string
+}
 
 // --- helpers -----------------------------------------------------------
 
@@ -59,6 +67,7 @@ export async function createMembership(input: {
   programaId?: string | null
   countryId?: string | null
   isActive?: boolean
+  estadoAsignacion?: 'pendiente' | 'asignado'
 }) {
   const supabase = await createClient()
   const meta = await getRequestMeta()
@@ -70,6 +79,7 @@ export async function createMembership(input: {
     p_programa_id: input.programaId ?? undefined,
     p_country_id: input.countryId ?? undefined,
     p_is_active: input.isActive ?? true,
+    p_estado_asignacion: input.estadoAsignacion ?? 'asignado',
     p_ip: meta.ip,
     p_user_agent: meta.userAgent ?? undefined,
   })
@@ -85,6 +95,7 @@ export async function editMembership(
     programaId?: string | null
     countryId?: string | null
     isActive?: boolean
+    estadoAsignacion?: 'pendiente' | 'asignado'
   },
 ) {
   const supabase = await createClient()
@@ -97,6 +108,7 @@ export async function editMembership(
     p_programa_id: input.programaId ?? undefined,
     p_country_id: input.countryId ?? undefined,
     p_is_active: input.isActive ?? true,
+    p_estado_asignacion: input.estadoAsignacion ?? 'asignado',
     p_ip: meta.ip,
     p_user_agent: meta.userAgent ?? undefined,
   })
@@ -123,6 +135,43 @@ export async function selectContext(membershipId: string) {
     p_membership_id: membershipId,
   })
   return { error }
+}
+
+export async function getPendingCoordinators(): Promise<PendingCoordinator[]> {
+  const supabase = await createClient()
+
+  const { data: pending, error } = await supabase
+    .from('memberships')
+    .select('id, user_id')
+    .eq('role', 'COORDINADOR_PROGRAMA')
+    .eq('estado_asignacion', 'pendiente')
+    .eq('is_active', true)
+
+  if (error || !pending || pending.length === 0) return []
+
+  // Fetch user details from auth via admin client
+  const admin = createAdminClient()
+  const { data: authUsers } = await admin.auth.admin.listUsers()
+
+  const userMap = new Map(
+    authUsers?.users.map((u) => [
+      u.id,
+      {
+        fullName:
+          (u.user_metadata?.full_name as string | undefined) ??
+          u.email?.split('@')[0] ??
+          'Sin nombre',
+        email: u.email ?? '',
+      },
+    ]) ?? []
+  )
+
+  return pending.map((p) => ({
+    id: p.id,
+    userId: p.user_id,
+    fullName: userMap.get(p.user_id)?.fullName ?? 'Sin nombre',
+    email: userMap.get(p.user_id)?.email ?? '',
+  }))
 }
 
 // --- convenience getters used by getCurrentUser --------------------------
