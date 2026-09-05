@@ -98,3 +98,29 @@ export async function adminUpdateProfile(
 
   return { error: null }
 }
+
+/** Delete an auth user and their profile (service_role). */
+export async function adminDeleteUser(userId: string) {
+  const supabase = createAdminClient()
+
+  // Delete auth user
+  try {
+    // supabase-js admin deletes user via auth.admin.deleteUser
+    // if not available, this will surface an error from the SDK.
+    // Remove profile row as well.
+    const { error: delErr } = await supabase.auth.admin.deleteUser(userId)
+    if (delErr) return { error: delErr }
+  } catch (e) {
+    return { error: e as any }
+  }
+
+  // Also remove perfil row to avoid orphaned profiles
+  try {
+    const { error: profileErr } = await supabase.from('perfiles').delete().eq('id', userId)
+    if (profileErr) return { error: profileErr }
+  } catch (e) {
+    return { error: e as any }
+  }
+
+  return { error: null }
+}

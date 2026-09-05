@@ -167,7 +167,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
 
           {role === "COORDINADOR_PROGRAMA" && !isEdit && (
             <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
-              El coordinador de programa nacerá en estado <strong>pendiente de asignación</strong>. Un administrador debe asignarle sede y programa posteriormente.
+              Si no asignas sede y programa ahora, el coordinador de programa quedará en estado <strong>pendiente de asignación</strong> y podrá completarse después.
             </p>
           )}
 

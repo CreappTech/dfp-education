@@ -11,7 +11,7 @@ import {
   revokeMembership,
   selectContext,
 } from "@/lib/dal/memberships"
-import { adminCreateUser, adminUpdateProfile } from "@/lib/dal/admin"
+import { adminCreateUser, adminUpdateProfile, adminDeleteUser } from "@/lib/dal/admin"
 import type { UserRole } from "@/types/database"
 
 const roleEnum = z.enum([
@@ -121,7 +121,13 @@ export async function createUserAction(input: {
 
   if (membership.error) {
     console.error("createMembership on create failed:", membership.error)
-    return { ok: true, error: "Usuario creado, pero no se pudo asignar el rol inicial." }
+    // Cleanup: delete the created auth user and perfil to avoid orphaned users
+    try {
+      await adminDeleteUser(userId)
+    } catch (e) {
+      console.error("adminDeleteUser cleanup failed:", e)
+    }
+    return { ok: false, error: "No se pudo asignar el rol inicial; usuario no creado." }
   }
 
   refresh()

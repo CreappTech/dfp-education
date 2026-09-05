@@ -27,8 +27,7 @@ export function scopeKindFor(role: UserRole): ScopeKind {
     case "COORDINADOR_PAIS":
       return "country"
     case "COORDINADOR_PROGRAMA":
-      // Sin sede ni programa en este módulo (pendiente de asignación)
-      return "none"
+      return "programa"
     case "COORDINADOR_SEDE":
     case "TUTOR_GRUPO":
       return "none"
@@ -56,7 +55,10 @@ export function RoleScopeFields({
 }: RoleScopeFieldsProps) {
   const kind = scopeKindFor(role)
 
-  const showSede = role === "COORDINADOR_SEDE" || role === "TUTOR_GRUPO"
+  const showSede =
+    role === "COORDINADOR_SEDE" ||
+    role === "TUTOR_GRUPO" ||
+    role === "COORDINADOR_PROGRAMA"
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

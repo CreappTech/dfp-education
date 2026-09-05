@@ -31,7 +31,35 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      {/*
+        Workaround: remove attributes injected by browser extensions (e.g. data-atm-ext-installed)
+        before React hydrates to avoid hydration mismatch. This is a minimal client-side script
+        that runs early; prefer disabling the extension in dev or removing DOM mutations.
+      */}
+      <body className="min-h-full flex flex-col">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+  try {
+    // remove attribute from body
+    if (typeof document !== 'undefined') {
+      if (document.body && document.body.hasAttribute && document.body.hasAttribute('data-atm-ext-installed')) {
+        document.body.removeAttribute('data-atm-ext-installed');
+      }
+      // remove from any elements that may have been annotated
+      var els = document.querySelectorAll('[data-atm-ext-installed]');
+      for (var i = 0; i < els.length; i++) {
+        els[i].removeAttribute('data-atm-ext-installed');
+      }
+    }
+  } catch (e) {
+    // noop
+  }
+})();`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
