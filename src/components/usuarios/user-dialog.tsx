@@ -80,7 +80,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
+      <div className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-2">
             {isEdit ? (
@@ -99,7 +99,7 @@ export function UserDialog({ mode, membership, user, scopes, onClose }: UserDial
               </p>
             </div>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11">
             <X className="h-4 w-4" />
           </Button>
         </div>

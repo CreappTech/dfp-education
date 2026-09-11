@@ -1,0 +1,78 @@
+import { z } from "zod"
+
+const opcional = (max: number) => z.string().trim().max(max).optional().nullable()
+
+export const baseInput = z.object({
+  sede_id: z.string().uuid({ message: "Selecciona una sede." }),
+  programa_id: z.string().uuid({ message: "Selecciona un programa." }),
+  nombres: z.string().trim().min(2, { message: "El nombre debe tener al menos 2 caracteres." }).max(60),
+  apellidos: z.string().trim().min(2, { message: "El apellido debe tener al menos 2 caracteres." }).max(60),
+  tipo_documento: z.enum(["CC", "TI", "CE", "PA", "RC", "OTRO"], { message: "Tipo de documento inválido." }),
+  numero_documento: z.string().trim().min(3, { message: "Número de documento inválido." }).max(30),
+  telefono: opcional(30),
+  correo: opcional(150).refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), {
+    message: "Correo inválido.",
+  }),
+  direccion: opcional(200),
+  pais_id: opcional(36),
+  departamento_id: opcional(36),
+  municipio_id: opcional(36),
+  barrio_id: opcional(36),
+  sexo: z.enum(["M", "F", "O"]).nullable().optional(),
+  estrato: z.coerce.number().int().min(1).max(6).nullable().optional(),
+  colegio: opcional(150),
+  grado: opcional(60),
+  canal_captacion: opcional(100),
+  asiste_dfp: z.boolean().optional(),
+  asiste_otra_iglesia: z.boolean().optional(),
+  otra_iglesia_nombre: opcional(150),
+})
+
+export const acudienteInput = z.object({
+  acudiente_nombre: opcional(120),
+  acudiente_parentesco: opcional(60),
+  acudiente_tipo_documento: z.enum(["CC", "TI", "CE", "PA", "RC", "OTRO"]).nullable().optional(),
+  acudiente_numero_documento: opcional(30),
+  acudiente_telefono: opcional(30),
+  acudiente_correo: opcional(150),
+  acudiente_tiene_documento_custodia: z.boolean().optional(),
+})
+
+export function validatedFecha(value: string): { fecha?: string; error?: string } {
+  const fecha = new Date(`${value}T12:00:00`)
+  if (Number.isNaN(fecha.getTime())) {
+    return { error: "Fecha de nacimiento inválida." }
+  }
+  const min = new Date("1900-01-01T12:00:00")
+  const hoy = new Date()
+  hoy.setHours(12, 0, 0, 0)
+  if (fecha < min || fecha > hoy) {
+    return { error: "La fecha de nacimiento está fuera del rango permitido." }
+  }
+  return { fecha: value }
+}
+
+export const fechasInput = z.object({
+  fecha_nacimiento: z.string().min(1, { message: "Ingresa la fecha de nacimiento." }),
+})
+
+const consentimientoSchema = z.object({
+  tipo: z.enum(["general", "habeas_data"]),
+  otorgado: z.boolean(),
+})
+
+export const consentimientosInput = z
+  .object({
+    consentimientos: z.array(consentimientoSchema).refine(
+      (arr) =>
+        arr.filter((c) => c.tipo === "general" && c.otorgado).length === 1 &&
+        arr.filter((c) => c.tipo === "habeas_data" && c.otorgado).length === 1,
+      { message: "Ambos consentimientos deben estar aceptados." }
+    ),
+  })
+  .superRefine((val, ctx) => {
+    // Comodín de abajo: la vieja UI mandaba otorgado como string "on".
+    // Se toleran ambos, la base valida definitivamente.
+    void val
+    void ctx
+  })

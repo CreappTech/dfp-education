@@ -179,22 +179,23 @@ function CollapsibleSection({
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+          "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
+          "md:justify-center lg:justify-start",
           hasActiveChild
             ? "text-foreground"
             : "text-muted-foreground hover:text-foreground"
         )}
       >
-        <span className="uppercase tracking-wider text-xs">{label}</span>
+        <span className="hidden uppercase tracking-wider text-xs lg:inline">{label}</span>
         <ChevronDown
           className={cn(
-            "h-4 w-4 transition-transform duration-200",
+            "h-4 w-4 transition-transform duration-200 md:hidden lg:block",
             isOpen && "rotate-180"
           )}
         />
       </button>
       {isOpen && (
-        <div className="mt-1 space-y-0.5 pl-2">
+        <div className="mt-1 space-y-0.5 md:pl-0 lg:pl-2">
           {children}
         </div>
       )}
@@ -217,12 +218,12 @@ export function Sidebar({ isOpen, onClose, user, contextLabels }: SidebarProps) 
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar transition-transform duration-300 md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar transition-all duration-300 md:w-16 md:translate-x-0 lg:w-64",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center justify-between border-b border-border px-5">
+        <div className="flex h-16 items-center justify-between border-b border-border px-5 md:justify-center md:px-0 lg:justify-start lg:px-5">
           <Link href="/dashboard" className="flex items-center gap-3">
             <Image
               src="/brand/logo-dfp.png"
@@ -231,7 +232,7 @@ export function Sidebar({ isOpen, onClose, user, contextLabels }: SidebarProps) 
               height={32}
               className="object-contain"
             />
-            <span className="text-lg font-bold text-foreground tracking-tight">
+            <span className="hidden text-lg font-bold text-foreground tracking-tight lg:inline">
               DFP
             </span>
           </Link>
@@ -244,7 +245,7 @@ export function Sidebar({ isOpen, onClose, user, contextLabels }: SidebarProps) 
         </div>
 
         {/* User info */}
-        <div className="border-b border-border px-5 py-4">
+        <div className="border-b border-border px-5 py-4 md:hidden lg:block">
           <p className="text-sm font-medium text-foreground truncate">{user.fullName}</p>
           <div className="mt-1 flex items-center gap-2">
             <span className={cn(
@@ -257,11 +258,13 @@ export function Sidebar({ isOpen, onClose, user, contextLabels }: SidebarProps) 
         </div>
 
         {/* Active context switcher (multi-role) */}
-        <ContextSwitcher
-          memberships={user.memberships}
-          activeMembershipId={user.activeMembershipId}
-          labels={contextLabels}
-        />
+        <div className="md:hidden lg:block">
+          <ContextSwitcher
+            memberships={user.memberships}
+            activeMembershipId={user.activeMembershipId}
+            labels={contextLabels}
+          />
+        </div>
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -303,10 +306,10 @@ export function Sidebar({ isOpen, onClose, user, contextLabels }: SidebarProps) 
           <form action={logoutAction}>
             <button
               type="submit"
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 md:justify-center lg:justify-start"
             >
               <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.5} />
-              <span>Cerrar Sesión</span>
+              <span className="hidden lg:inline">Cerrar Sesión</span>
             </button>
           </form>
         </div>

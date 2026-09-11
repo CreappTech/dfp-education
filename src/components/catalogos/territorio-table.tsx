@@ -200,7 +200,7 @@ function TerritorioDialog({ dialog, onClose }: TerritorioDialogProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
+      <div className="relative z-10 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
@@ -215,7 +215,7 @@ function TerritorioDialog({ dialog, onClose }: TerritorioDialogProps) {
               </p>
             </div>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11">
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -532,9 +532,9 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
                     <TableHead>Nombre</TableHead>
                     <TableHead>Nivel</TableHead>
                     <TableHead>Pertenece a</TableHead>
-                    <TableHead>Código</TableHead>
+                    <TableHead className="hidden lg:table-cell">Código</TableHead>
                     <TableHead>Estado</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
+                    <TableHead className="sticky right-0 bg-muted text-right shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -549,13 +549,13 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
                       <TableCell className="text-muted-foreground">
                         {row.parent ?? "—"}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="hidden text-muted-foreground lg:table-cell">
                         {row.code ?? "—"}
                       </TableCell>
                       <TableCell>
                         <EstadoChip active={row.is_active} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="sticky right-0 bg-card text-right shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">
                         <div className="flex justify-end gap-2">
                           <Button
                             variant="outline"

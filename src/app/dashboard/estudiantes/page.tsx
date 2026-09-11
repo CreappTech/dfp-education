@@ -7,6 +7,7 @@ import {
   getCurrentUser,
   getSedesParaBandeja,
   getSolicitudesBandeja,
+  puedeRegistrar,
 } from "@/lib/dal"
 import { BandejaSolicitudes } from "@/components/estudiantes/bandeja-solicitudes"
 import type { SolicitudEstado } from "@/types/database"
@@ -35,9 +36,16 @@ export default async function EstudiantesPage({
             Tu rol no gestiona la bandeja de aprobaciones, pero puedes registrar
             nuevas solicitudes de ingreso.
           </p>
-          <Button asChild className="mt-5">
-            <Link href="/dashboard/estudiantes/nuevo">+ Nuevo Estudiante</Link>
-          </Button>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {puedeRegistrar(user.role) ? (
+              <Button asChild variant="outline">
+                <Link href="/dashboard/estudiantes/cargue-masivo">Cargue masivo</Link>
+              </Button>
+            ) : null}
+            <Button asChild>
+              <Link href="/dashboard/estudiantes/nuevo">+ Nuevo Estudiante</Link>
+            </Button>
+          </div>
         </div>
       </Card>
     )
@@ -70,9 +78,16 @@ export default async function EstudiantesPage({
         <div className="border-b border-border p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground">Solicitudes de ingreso</h3>
-            <Button asChild>
-              <Link href="/dashboard/estudiantes/nuevo">+ Nuevo Estudiante</Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {puedeRegistrar(user.role) ? (
+                <Button asChild variant="outline">
+                  <Link href="/dashboard/estudiantes/cargue-masivo">Cargue masivo</Link>
+                </Button>
+              ) : null}
+              <Button asChild>
+                <Link href="/dashboard/estudiantes/nuevo">+ Nuevo Estudiante</Link>
+              </Button>
+            </div>
           </div>
         </div>
         <BandejaSolicitudes

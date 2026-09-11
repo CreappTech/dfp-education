@@ -62,7 +62,7 @@ function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -418,10 +418,10 @@ export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: Bande
                   <TableHead>Participante</TableHead>
                   <TableHead>Documento</TableHead>
                   <TableHead>Sede / Programa</TableHead>
-                  <TableHead>Vía</TableHead>
+                  <TableHead className="hidden lg:table-cell">Vía</TableHead>
                   <TableHead>Estado</TableHead>
-                  <TableHead>Recibida</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="hidden lg:table-cell">Recibida</TableHead>
+                  <TableHead className="sticky right-0 bg-muted text-right shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -439,7 +439,7 @@ export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: Bande
                       {s.sedes?.name ?? "—"}
                       <span className="block text-xs">{s.programas?.name ?? ""}</span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden lg:table-cell">
                       <span
                         className={
                           s.via === "publica"
@@ -455,8 +455,8 @@ export function BandejaSolicitudes({ solicitudes, sedes, estado, sedeId }: Bande
                         {SOLICITUD_ESTADO_LABELS[s.estado]}
                       </span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{formatearFecha(s.created_at)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="hidden text-muted-foreground lg:table-cell">{formatearFecha(s.created_at)}</TableCell>
+                    <TableCell className="sticky right-0 bg-card text-right shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">
                       <SolicitudActions
                         s={s}
                         onVer={() => setVer(s)}

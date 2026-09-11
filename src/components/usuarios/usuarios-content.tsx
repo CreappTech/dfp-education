@@ -295,12 +295,12 @@ export function UsuariosContent({
                 <thead>
                   <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     <th className="px-5 py-3">Nombre</th>
-                    <th className="px-5 py-3">Correo</th>
+                    <th className="hidden px-5 py-3 lg:table-cell">Correo</th>
                     <th className="px-5 py-3">Rol</th>
                     <th className="px-5 py-3">Sede</th>
-                    <th className="px-5 py-3">Programa</th>
+                    <th className="hidden px-5 py-3 lg:table-cell">Programa</th>
                     <th className="px-5 py-3">Estado</th>
-                    <th className="px-5 py-3 text-right">Acciones</th>
+                    <th className="sticky right-0 bg-card px-5 py-3 text-right shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -327,7 +327,7 @@ export function UsuariosContent({
                             </p>
                           </div>
                         </td>
-                        <td className="max-w-[220px] truncate px-5 py-3 text-muted-foreground">
+                        <td className="hidden max-w-[220px] truncate px-5 py-3 text-muted-foreground lg:table-cell">
                           {u.email ?? "Sin correo"}
                         </td>
                         <td className="px-5 py-3">
@@ -344,7 +344,7 @@ export function UsuariosContent({
                         <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
                           {sedeName ?? "—"}
                         </td>
-                        <td className="max-w-[160px] truncate px-5 py-3 text-muted-foreground">
+                        <td className="hidden max-w-[160px] truncate px-5 py-3 text-muted-foreground lg:table-cell">
                           {programaName ?? "—"}
                         </td>
                         <td className="px-5 py-3">
@@ -355,7 +355,7 @@ export function UsuariosContent({
                             </div>
                           ) : null}
                         </td>
-                        <td className="px-5 py-3">
+                        <td className="sticky right-0 bg-card px-5 py-3 shadow-[inset_10px_0_10px_-10px_rgba(15,23,42,0.15)]">
                           {m && (
                             <RowActions
                               membership={m}
