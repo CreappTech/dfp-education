@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Country, DashboardUser, Membership, Profile, Sede, UserRole } from '@/types/database'
+import { hasFullAccess } from '@/types/database'
 import { getActiveMembership, getCtxIds } from '@/lib/dal/memberships'
 
 export interface PerfilDireccion {
@@ -116,8 +117,8 @@ export async function getCurrentUser(): Promise<DashboardUser | null> {
   if (ctxIds?.sedeId) sedes = [ctxIds.sedeId]
   if (ctxIds?.countryId) paises = [ctxIds.countryId]
 
-  // COORDINADOR_GENERAL without a sede context sees all sedes
-  if (role === 'COORDINADOR_GENERAL' && sedes.length === 0) {
+  // Roles de acceso total sin sede ven todas las sedes
+  if (hasFullAccess(role) && sedes.length === 0) {
     const { data: allSedes } = await supabase
       .from('sedes')
       .select('id')

@@ -7,6 +7,7 @@ import { ROLE_LABELS } from "@/types/database"
 import type { ScopeOption } from "@/app/usuarios/page"
 
 export const ROLES: UserRole[] = [
+  "SUPER_ADMIN",
   "COORDINADOR_GENERAL",
   "COORDINADOR_PAIS",
   "COORDINADOR_PROGRAMA",
@@ -15,13 +16,14 @@ export const ROLES: UserRole[] = [
 ]
 
 export const ASSIGNABLE_ROLES: UserRole[] = ROLES.filter(
-  (r) => r !== "COORDINADOR_GENERAL",
+  (r) => r !== "COORDINADOR_GENERAL" && r !== "SUPER_ADMIN",
 )
 
 export type ScopeKind = "none" | "country" | "programa" | "tutor"
 
 export function scopeKindFor(role: UserRole): ScopeKind {
   switch (role) {
+    case "SUPER_ADMIN":
     case "COORDINADOR_GENERAL":
       return "none"
     case "COORDINADOR_PAIS":
@@ -29,8 +31,9 @@ export function scopeKindFor(role: UserRole): ScopeKind {
     case "COORDINADOR_PROGRAMA":
       return "programa"
     case "COORDINADOR_SEDE":
-    case "TUTOR_GRUPO":
       return "none"
+    case "TUTOR_GRUPO":
+      return "tutor"
   }
 }
 

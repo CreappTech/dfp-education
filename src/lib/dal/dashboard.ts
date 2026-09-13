@@ -34,7 +34,6 @@ const ENTITY_LABELS: Record<string, string> = {
   pais: 'país',
   departamento: 'departamento',
   municipio: 'municipio',
-  barrio: 'barrio',
 }
 
 export async function getDashboardData(user: DashboardUser): Promise<DashboardData> {

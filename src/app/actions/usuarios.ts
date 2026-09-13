@@ -12,9 +12,10 @@ import {
   selectContext,
 } from "@/lib/dal/memberships"
 import { adminCreateUser, adminUpdateProfile, adminDeleteUser } from "@/lib/dal/admin"
-import type { UserRole } from "@/types/database"
+import { hasFullAccess, type UserRole } from "@/types/database"
 
 const roleEnum = z.enum([
+  "SUPER_ADMIN",
   "COORDINADOR_GENERAL",
   "COORDINADOR_PAIS",
   "COORDINADOR_SEDE",
@@ -23,6 +24,38 @@ const roleEnum = z.enum([
 ])
 
 const uuid = z.string().uuid().nullable().optional()
+
+function validateRoleScope(input: {
+  role: UserRole
+  sedeId?: string | null
+  programaId?: string | null
+  countryId?: string | null
+}): string | null {
+  const { role, sedeId, programaId, countryId } = input
+  if (role === "SUPER_ADMIN" || role === "COORDINADOR_GENERAL") {
+    if (sedeId || programaId || countryId)
+      return "El Super Administrador / Coordinador General no requiere sede, programa ni país."
+    return null
+  }
+  if (role === "COORDINADOR_PAIS") {
+    if (!countryId) return "El país es obligatorio para Coordinador de País."
+    return null
+  }
+  if (role === "COORDINADOR_SEDE") {
+    if (!sedeId) return "La sede es obligatoria para Coordinador de Sede."
+    return null
+  }
+  if (role === "COORDINADOR_PROGRAMA") {
+    if (countryId) return "El Coordinador de Programa no puede tener país."
+    return null
+  }
+  if (role === "TUTOR_GRUPO") {
+    if (countryId) return "El Tutor de Grupo no puede tener país."
+    if (!sedeId) return "La sede es obligatoria para Tutor de Grupo."
+    return null
+  }
+  return null
+}
 
 export interface ActionState {
   ok: boolean
@@ -41,7 +74,7 @@ async function requireUser(): Promise<ActionState | null> {
 async function requireCoordinadorGeneral(): Promise<ActionState | null> {
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: "Sesión inválida." }
-  if (user.role !== "COORDINADOR_GENERAL") {
+  if (!hasFullAccess(user.role)) {
     const supabase = await createClient()
     const h = await headers()
     const ip = (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null) as string | null
@@ -52,7 +85,7 @@ async function requireCoordinadorGeneral(): Promise<ActionState | null> {
       p_ip: ip,
       p_user_agent: userAgent ?? undefined,
     })
-    return { ok: false, error: "Permiso denegado: se requiere Coordinador General." }
+    return { ok: false, error: "Permiso denegado: se requiere Coordinador General o Super Administrador." }
   }
   return null
 }
@@ -89,12 +122,8 @@ export async function createUserAction(input: {
 
   const { email, fullName, password, role, sedeId, programaId, countryId } = parsed.data
 
-  if (role === "COORDINADOR_SEDE" && !sedeId) {
-    return { ok: false, error: "La sede es obligatoria para Coordinador de Sede." }
-  }
-  if (role === "COORDINADOR_PAIS" && !countryId) {
-    return { ok: false, error: "El país es obligatorio para Coordinador de País." }
-  }
+  const scopeError = validateRoleScope({ role, sedeId, programaId, countryId })
+  if (scopeError) return { ok: false, error: scopeError }
   // COORDINADOR_PROGRAMA: sede y programa son opcionales (pendiente de asignación)
 
   let userId: string
@@ -162,6 +191,9 @@ export async function assignMembershipAction(input: {
 
   const { userId, role, sedeId, programaId, countryId, isActive } = parsed.data
 
+  const scopeError = validateRoleScope({ role, sedeId, programaId, countryId })
+  if (scopeError) return { ok: false, error: scopeError }
+
   const res = await createMembership({ userId, role, sedeId, programaId, countryId, isActive })
   if (res.error) {
     const detail = (res.error as { message?: string }).message
@@ -208,12 +240,8 @@ export async function editMembershipAction(input: {
   const { membershipId, role, sedeId, programaId, countryId, isActive, userId, fullName, password } =
     parsed.data
 
-  if (role === "COORDINADOR_SEDE" && !sedeId) {
-    return { ok: false, error: "La sede es obligatoria para Coordinador de Sede." }
-  }
-  if (role === "COORDINADOR_PAIS" && !countryId) {
-    return { ok: false, error: "El país es obligatorio para Coordinador de País." }
-  }
+  const scopeError = validateRoleScope({ role, sedeId, programaId, countryId })
+  if (scopeError) return { ok: false, error: scopeError }
   // COORDINADOR_PROGRAMA: sede y programa son opcionales (pendiente de asignación)
 
   if (userId && fullName) {

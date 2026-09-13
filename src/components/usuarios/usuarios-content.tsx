@@ -127,7 +127,7 @@ function RowActions({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center justify-end gap-2">
-        {membership.role !== "COORDINADOR_GENERAL" && (
+        {membership.role !== "COORDINADOR_GENERAL" && membership.role !== "SUPER_ADMIN" && (
           <Button variant="outline" size="sm" onClick={onEdit} className="gap-1.5">
             <Pencil className="h-3.5 w-3.5" />
             Editar

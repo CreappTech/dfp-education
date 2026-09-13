@@ -1,6 +1,6 @@
 "use client"
 
-import { Search, Bell, Menu, LogOut } from "lucide-react"
+import { Search, Bell, Menu, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { logoutAction } from "@/lib/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,10 +8,12 @@ import type { DashboardUser } from "@/types/database"
 
 interface HeaderProps {
   onMenuToggle: () => void
+  collapsed: boolean
+  onToggleCollapse: () => void
   user: DashboardUser
 }
 
-export function Header({ onMenuToggle, user }: HeaderProps) {
+export function Header({ onMenuToggle, collapsed, onToggleCollapse, user }: HeaderProps) {
   const initials = user.fullName
     .split(" ")
     .map((n) => n[0])
@@ -29,6 +31,18 @@ export function Header({ onMenuToggle, user }: HeaderProps) {
         aria-label="Abrir menú"
       >
         <Menu className="h-5 w-5" />
+      </Button>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={onToggleCollapse}
+        className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
+        aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
+        title={collapsed ? "Expandir menú" : "Colapsar menú"}
+      >
+        {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
       </Button>
 
       <div className="relative flex-1 max-w-md hidden sm:block">

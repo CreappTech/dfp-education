@@ -41,7 +41,7 @@ interface CascadeQuery {
   includeInactive?: boolean
 }
 
-// --- servicio cascada (País → Departamento → Ciudad / Municipio → Barrio) --------
+// --- servicio cascada (País → Departamento → Ciudad / Municipio) ----------------
 
 export interface PaisOption {
   id: string
@@ -56,10 +56,6 @@ export interface DepartamentoOption extends PaisOption {
 
 export interface MunicipioOption extends PaisOption {
   departamento_id: string
-}
-
-export interface BarrioOption extends PaisOption {
-  municipio_id: string
 }
 
 export async function getPaises(opts: CascadeQuery = {}): Promise<PaisOption[]> {
@@ -99,18 +95,6 @@ export async function getMunicipios(
   return ((data ?? []) as MunicipioOption[])
 }
 
-export async function getBarrios(
-  municipioId?: string | null,
-  opts: CascadeQuery = {},
-): Promise<BarrioOption[]> {
-  const supabase = await createClient()
-  const q = supabase.from('barrios').select('id, municipio_id, name, is_active').order('name')
-  let query = municipioId ? q.eq('municipio_id', municipioId) : q
-  if (!opts.includeInactive) query = query.eq('is_active', true)
-  const { data } = await query
-  return ((data ?? []) as BarrioOption[])
-}
-
 // --- tabla del catálogo territorial (incluye inactivos) ---------------
 
 export interface TerritorioRow {
@@ -126,22 +110,19 @@ export interface TerritorioTableData {
   paises: TerritorioRow[]
   departamentos: TerritorioRow[]
   municipios: TerritorioRow[]
-  barrios: TerritorioRow[]
 }
 
 export async function getTerritorioTableData(): Promise<TerritorioTableData> {
   const supabase = await createClient()
 
-  const [paises, departamentos, municipios, barrios] = await Promise.all([
+  const [paises, departamentos, municipios] = await Promise.all([
     supabase.from('countries').select('id, name, code, is_active').order('name'),
     supabase.from('departamentos').select('id, country_id, name, code, is_active').order('name'),
     supabase.from('municipios').select('id, departamento_id, name, is_active').order('name'),
-    supabase.from('barrios').select('id, municipio_id, name, is_active').order('name'),
   ])
 
   const paisById = new Map<string, { name: string }>((paises.data ?? []).map((p) => [p.id, p]))
   const deptoById = new Map<string, { name: string }>((departamentos.data ?? []).map((d) => [d.id, d]))
-  const munById = new Map<string, { name: string }>((municipios.data ?? []).map((m) => [m.id, m]))
 
   const paisesRows = ((paises.data ?? []) as PaisOption[]).map((p) => ({
     id: p.id,
@@ -170,20 +151,10 @@ export async function getTerritorioTableData(): Promise<TerritorioTableData> {
     parentId: m.departamento_id,
   }))
 
-  const barriosRows = ((barrios.data ?? []) as BarrioOption[]).map((b) => ({
-    id: b.id,
-    name: b.name,
-    code: null,
-    is_active: b.is_active,
-    parent: munById.get(b.municipio_id)?.name ?? null,
-    parentId: b.municipio_id,
-  }))
-
   return {
     paises: paisesRows,
     departamentos: departamentosRows,
     municipios: municipiosRows,
-    barrios: barriosRows,
   }
 }
 
@@ -193,7 +164,6 @@ export interface SedeCatalogo extends Sede {
   pais: string
   departamento: string
   municipio: string
-  barrio: string | null
 }
 
 export async function getSedesCatalogo(): Promise<SedeCatalogo[]> {
@@ -201,7 +171,7 @@ export async function getSedesCatalogo(): Promise<SedeCatalogo[]> {
 
   const { data: sedes } = await supabase
     .from('sedes')
-    .select('id, name, municipio_id, barrio_id, address, is_active, created_at')
+    .select('id, name, municipio_id, barrio, address, is_active, created_at')
     .order('name')
 
   const rows = (sedes as unknown as Sede[]) ?? []
@@ -209,15 +179,13 @@ export async function getSedesCatalogo(): Promise<SedeCatalogo[]> {
 
   const municipioIds = [...new Set(rows.map((s) => s.municipio_id))]
 
-  const [municipios, barrios, departamentos, paises] = await Promise.all([
+  const [municipios, departamentos, paises] = await Promise.all([
     supabase.from('municipios').select('id, departamento_id, name').in('id', municipioIds),
-    supabase.from('barrios').select('id, municipio_id, name'),
     supabase.from('departamentos').select('id, country_id, name'),
     supabase.from('countries').select('id, name'),
   ])
 
   const munById = new Map((municipios.data ?? []).map((m) => [m.id, m]))
-  const barById = new Map((barrios.data ?? []).map((b) => [b.id, b]))
   const deptoById = new Map((departamentos.data ?? []).map((d) => [d.id, d]))
   const paisById = new Map((paises.data ?? []).map((c) => [c.id, c]))
 
@@ -231,7 +199,6 @@ export async function getSedesCatalogo(): Promise<SedeCatalogo[]> {
       municipio: municipio?.name ?? '—',
       departamento: departamento?.name ?? '—',
       pais: pais?.name ?? '—',
-      barrio: s.barrio_id ? (barById.get(s.barrio_id)?.name ?? null) : null,
     } as SedeCatalogo
   })
 }
@@ -252,18 +219,16 @@ export interface SedeFormOptions {
   paises: { id: string; name: string }[]
   departamentos: { id: string; country_id: string; name: string }[]
   municipios: { id: string; departamento_id: string; name: string }[]
-  barrios: { id: string; municipio_id: string; name: string }[]
 }
 
 export async function getSedeFormOptions(): Promise<SedeFormOptions> {
-  const [paises, departamentos, municipios, barrios] = await Promise.all([
+  const [paises, departamentos, municipios] = await Promise.all([
     getPaises(),
     getDepartamentos(),
     getMunicipios(),
-    getBarrios(),
   ])
 
-  return { paises, departamentos, municipios, barrios }
+  return { paises, departamentos, municipios }
 }
 
 // --- mutators (RLS: solo COORDINADOR_GENERAL) ---------------------------
@@ -401,50 +366,10 @@ export async function setMunicipioActive(id: string, isActive: boolean, meta: Re
   return { data: null, error: unwrapRemoteError(error) }
 }
 
-// --- barrios --------------------------------------------------------------
-
-export async function createBarrio(
-  input: { municipioId: string; name: string; isActive?: boolean },
-  meta: RequestMeta,
-): Promise<WriteResult> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('barrios')
-    .insert({ municipio_id: input.municipioId, name: input.name, is_active: input.isActive ?? true })
-    .select('id')
-    .single()
-
-  if (!error && data) {
-    await logAudit('catalog.create', 'barrio', data.id, meta)
-  }
-  return { data: (data?.id as string) ?? null, error: unwrapRemoteError(error) }
-}
-
-export async function updateBarrio(
-  id: string,
-  input: { name: string; isActive?: boolean },
-  meta: RequestMeta,
-): Promise<WriteResult> {
-  const supabase = await createClient()
-  const { error } = await supabase
-    .from('barrios')
-    .update({ name: input.name, is_active: input.isActive ?? true })
-    .eq('id', id)
-  if (!error) await logAudit('catalog.update', 'barrio', id, meta)
-  return { data: null, error: unwrapRemoteError(error) }
-}
-
-export async function setBarrioActive(id: string, isActive: boolean, meta: RequestMeta): Promise<WriteResult> {
-  const supabase = await createClient()
-  const { error } = await supabase.from('barrios').update({ is_active: isActive }).eq('id', id)
-  if (!error) await logAudit(isActive ? 'catalog.activate' : 'catalog.deactivate', 'barrio', id, meta)
-  return { data: null, error: unwrapRemoteError(error) }
-}
-
 // --- sedes ----------------------------------------------------------------
 
 export async function createSede(
-  input: { name: string; municipioId: string; barrioId?: string | null; address?: string | null },
+  input: { name: string; municipioId: string; barrio?: string | null; address?: string | null },
   meta: RequestMeta,
 ): Promise<WriteResult> {
   const supabase = await createClient()
@@ -453,7 +378,7 @@ export async function createSede(
     .insert({
       name: input.name,
       municipio_id: input.municipioId,
-      barrio_id: input.barrioId ?? null,
+      barrio: input.barrio ?? null,
       address: input.address ?? null,
     })
     .select('id')
@@ -467,7 +392,7 @@ export async function createSede(
 
 export async function updateSede(
   id: string,
-  input: { name: string; municipioId: string; barrioId?: string | null; address?: string | null; isActive?: boolean },
+  input: { name: string; municipioId: string; barrio?: string | null; address?: string | null; isActive?: boolean },
   meta: RequestMeta,
 ): Promise<WriteResult> {
   const supabase = await createClient()
@@ -476,7 +401,7 @@ export async function updateSede(
     .update({
       name: input.name,
       municipio_id: input.municipioId,
-      barrio_id: input.barrioId ?? null,
+      barrio: input.barrio ?? null,
       address: input.address ?? null,
       is_active: input.isActive ?? true,
     })

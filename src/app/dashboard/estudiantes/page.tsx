@@ -12,6 +12,10 @@ import {
 import { BandejaSolicitudes } from "@/components/estudiantes/bandeja-solicitudes"
 import type { SolicitudEstado } from "@/types/database"
 
+export const metadata = {
+  title: "Estudiantes",
+}
+
 export default async function EstudiantesPage({
   searchParams,
 }: {
@@ -21,6 +25,7 @@ export default async function EstudiantesPage({
   if (!user) redirect("/login")
 
   const gestiona = [
+    "SUPER_ADMIN",
     "COORDINADOR_GENERAL",
     "COORDINADOR_PAIS",
     "COORDINADOR_SEDE",

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { getCurrentUser, getMemberships } from "@/lib/dal"
 import { adminListUsers, type AdminUser } from "@/lib/dal/admin"
 import { createClient } from "@/lib/supabase/server"
-import type { Membership } from "@/types/database"
+import { hasFullAccess, type Membership } from "@/types/database"
 import { UsuariosContent } from "@/components/usuarios/usuarios-content"
 
 export interface ScopeOption {
@@ -29,7 +29,7 @@ async function getScopeOptions() {
 export default async function UsuariosPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
-  if (user.role !== "COORDINADOR_GENERAL") redirect("/dashboard")
+  if (!hasFullAccess(user.role)) redirect("/dashboard")
 
   let users: AdminUser[] = []
   let loadError: string | null = null

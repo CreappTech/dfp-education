@@ -43,7 +43,7 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
       : "",
   )
   const [municipioId, setMunicipioId] = useState(initial?.municipio_id ?? "")
-  const [barrioId, setBarrioId] = useState(initial?.barrio_id ?? "")
+  const [barrio, setBarrio] = useState(initial?.barrio ?? "")
   const [name, setName] = useState(initial?.name ?? "")
   const [address, setAddress] = useState(initial?.address ?? "")
   const [result, setResult] = useState<{ ok: boolean; error?: string }>({ ok: true })
@@ -51,7 +51,6 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
 
   const departamentos = options.departamentos.filter((d) => d.country_id === countryId)
   const municipios = options.municipios.filter((m) => m.departamento_id === departamentoId)
-  const barrios = options.barrios.filter((b) => b.municipio_id === municipioId)
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -59,7 +58,7 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
       const payload = {
         name,
         municipioId,
-        barrioId: barrioId || null,
+        barrio: barrio || null,
         address: address || null,
       }
       const res = initial
@@ -69,7 +68,7 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
       if (res.ok) {
         setName("")
         setAddress("")
-        setBarrioId("")
+        setBarrio("")
         onDone()
       }
     })
@@ -100,7 +99,6 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
               setCountryId(e.target.value)
               setDepartamentoId("")
               setMunicipioId("")
-              setBarrioId("")
             }}
           >
             <option value="" disabled>
@@ -124,7 +122,6 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
             onChange={(e) => {
               setDepartamentoId(e.target.value)
               setMunicipioId("")
-              setBarrioId("")
             }}
           >
             <option value="" disabled>
@@ -147,7 +144,6 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
             disabled={!departamentoId}
             onChange={(e) => {
               setMunicipioId(e.target.value)
-              setBarrioId("")
             }}
           >
             <option value="" disabled>
@@ -163,20 +159,14 @@ function SedeForm({ options, initial, onDone }: SedeFormProps) {
 
         <div>
           <Label htmlFor="sede-barrio">Barrio (opcional)</Label>
-          <Select
+          <Input
             id="sede-barrio"
             className="mt-1"
-            value={barrioId}
-            disabled={!municipioId}
-            onChange={(e) => setBarrioId(e.target.value)}
-          >
-            <option value="">Sin barrio</option>
-            {barrios.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Select>
+            value={barrio}
+            onChange={(e) => setBarrio(e.target.value)}
+            placeholder="Ej. Villa Adela"
+            maxLength={120}
+          />
         </div>
 
         <div>
@@ -306,7 +296,7 @@ export function SedesContent({ sedes, options }: { sedes: SedeCatalogo[]; option
             <p className="text-xs text-muted-foreground">
               {editing
                 ? "Modifica los datos de la sede y guarda los cambios."
-                : "Registra una sede operativa y vincúlala a su ciudad / municipio (y barrio si aplica)."}
+                : "Registra una sede operativa y vincúlala a su ciudad / municipio (barrio opcional como texto libre)."}
             </p>
           </div>
           {editing && (

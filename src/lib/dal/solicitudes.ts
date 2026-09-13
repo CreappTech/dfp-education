@@ -20,6 +20,7 @@ export interface SolicitudFormData {
 }
 
 const ROLES_REGISTRO = [
+  'SUPER_ADMIN',
   'COORDINADOR_GENERAL',
   'COORDINADOR_PAIS',
   'COORDINADOR_SEDE',
@@ -28,6 +29,7 @@ const ROLES_REGISTRO = [
 ] as const
 
 export const ROLES_BANDEJA = [
+  'SUPER_ADMIN',
   'COORDINADOR_GENERAL',
   'COORDINADOR_PAIS',
   'COORDINADOR_SEDE',
@@ -89,7 +91,6 @@ export async function getPublicRegistroData(): Promise<PublicRegistroData | null
     paises: CampoSelect[]
     departamentos: (CampoSelect & { country_id: string })[]
     municipios: (CampoSelect & { departamento_id: string })[]
-    barrios: (CampoSelect & { municipio_id: string })[]
     sedes: CampoSelect[]
     programas: CampoSelect[]
   }
@@ -101,7 +102,6 @@ export async function getPublicRegistroData(): Promise<PublicRegistroData | null
       paises: raw.paises ?? [],
       departamentos: raw.departamentos ?? [],
       municipios: raw.municipios ?? [],
-      barrios: raw.barrios ?? [],
     },
     consentimientoVersion: CONSENTIMIENTO_VERSION,
   }

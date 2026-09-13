@@ -13,15 +13,12 @@ import {
   X,
 } from "lucide-react"
 import {
-  createBarrioAction,
   createDepartamentoAction,
   createMunicipioAction,
   createPaisAction,
-  setBarrioActiveAction,
   setDepartamentoActiveAction,
   setMunicipioActiveAction,
   setPaisActiveAction,
-  updateBarrioAction,
   updateDepartamentoAction,
   updateMunicipioAction,
   updatePaisAction,
@@ -43,13 +40,12 @@ import {
 import type { TerritorioRow, TerritorioTableData } from "@/lib/dal/catalogos"
 import type { ActionState } from "@/app/actions/catalogos"
 
-type Nivel = "pais" | "departamento" | "ciudad-municipio" | "barrio"
+type Nivel = "pais" | "departamento" | "ciudad-municipio"
 
 const NIVEL_LABELS: Record<Nivel, string> = {
   pais: "País",
   departamento: "Departamento",
   "ciudad-municipio": "Ciudad / Municipio",
-  barrio: "Barrio",
 }
 
 const PAGE_SIZE = 8
@@ -124,8 +120,7 @@ function ToggleActive({ row, nivel }: { row: TerritorioRow; nivel: Nivel }) {
       let res: ActionState = { ok: true }
       if (nivel === "pais") res = await setPaisActiveAction({ id: row.id, isActive })
       else if (nivel === "departamento") res = await setDepartamentoActiveAction({ id: row.id, isActive })
-      else if (nivel === "ciudad-municipio") res = await setMunicipioActiveAction({ id: row.id, isActive })
-      else res = await setBarrioActiveAction({ id: row.id, isActive })
+      else res = await setMunicipioActiveAction({ id: row.id, isActive })
       setResult(res)
     })
   }
@@ -180,17 +175,13 @@ function TerritorioDialog({ dialog, onClose }: TerritorioDialogProps) {
         if (dialog.nivel === "pais") res = await updatePaisAction({ id, name, code, isActive })
         else if (dialog.nivel === "departamento")
           res = await updateDepartamentoAction({ id, name, code: code || null, isActive })
-        else if (dialog.nivel === "ciudad-municipio")
-          res = await updateMunicipioAction({ id, name, isActive })
-        else res = await updateBarrioAction({ id, name, isActive })
+        else res = await updateMunicipioAction({ id, name, isActive })
       } else {
         const parentId = dialog.parentId ?? ""
         if (dialog.nivel === "pais") res = await createPaisAction({ name, code, isActive })
         else if (dialog.nivel === "departamento")
           res = await createDepartamentoAction({ countryId: parentId, name, code: code || null, isActive })
-        else if (dialog.nivel === "ciudad-municipio")
-          res = await createMunicipioAction({ departamentoId: parentId, name, isActive })
-        else res = await createBarrioAction({ municipioId: parentId, name, isActive })
+        else res = await createMunicipioAction({ departamentoId: parentId, name, isActive })
       }
       setResult(res)
       if (res.ok) onClose()
@@ -344,7 +335,6 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
   const [paisId, setPaisId] = useState("")
   const [departamentoId, setDepartamentoId] = useState("")
   const [ciudadMunicipioId, setCiudadMunicipioId] = useState("")
-  const [barrioId, setBarrioId] = useState("")
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<DialogState | null>(null)
 
@@ -356,27 +346,15 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
     () => data.municipios.filter((m) => m.parentId === departamentoId),
     [data, departamentoId]
   )
-  const barriosOptions = useMemo(
-    () => data.barrios.filter((b) => b.parentId === ciudadMunicipioId),
-    [data, ciudadMunicipioId]
-  )
 
   const currentLevel: Nivel =
-    barrioId || ciudadMunicipioId
-      ? "barrio"
-      : departamentoId
-        ? "ciudad-municipio"
-        : paisId
-          ? "departamento"
-          : "pais"
+    departamentoId ? "ciudad-municipio" : paisId ? "departamento" : "pais"
 
   const rows = useMemo(() => {
-    if (barrioId) return data.barrios.filter((b) => b.id === barrioId)
-    if (ciudadMunicipioId) return data.barrios.filter((b) => b.parentId === ciudadMunicipioId)
     if (departamentoId) return data.municipios.filter((m) => m.parentId === departamentoId)
     if (paisId) return data.departamentos.filter((d) => d.parentId === paisId)
     return data.paises
-  }, [data, paisId, departamentoId, ciudadMunicipioId, barrioId])
+  }, [data, paisId, departamentoId])
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -386,29 +364,21 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
     setPaisId(v)
     setDepartamentoId("")
     setCiudadMunicipioId("")
-    setBarrioId("")
     setPage(1)
   }
   function handleDepartamento(v: string) {
     setDepartamentoId(v)
     setCiudadMunicipioId("")
-    setBarrioId("")
     setPage(1)
   }
   function handleCiudadMunicipio(v: string) {
     setCiudadMunicipioId(v)
-    setBarrioId("")
-    setPage(1)
-  }
-  function handleBarrio(v: string) {
-    setBarrioId(v)
     setPage(1)
   }
   function limpiarFiltros() {
     setPaisId("")
     setDepartamentoId("")
     setCiudadMunicipioId("")
-    setBarrioId("")
     setPage(1)
   }
 
@@ -421,9 +391,6 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
     } else if (currentLevel === "ciudad-municipio") {
       parentId = departamentoId
       parentLabel = nameOf(deptosOptions, departamentoId)
-    } else if (currentLevel === "barrio") {
-      parentId = ciudadMunicipioId
-      parentLabel = nameOf(ciudadMunicipioOptions, ciudadMunicipioId)
     }
     setDialog({
       mode: "create",
@@ -447,7 +414,7 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
     <div className="space-y-6">
       <PageHeader
         title="Territorio"
-        description="Catálogo geográfico País → Departamento → Ciudad / Municipio → Barrio"
+        description="Catálogo geográfico País → Departamento → Ciudad / Municipio"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Territorio" },
@@ -461,7 +428,7 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
       />
 
       <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FilterSelect
             label="País"
             value={paisId}
@@ -484,14 +451,6 @@ export function TerritorioTable({ data }: { data: TerritorioTableData }) {
             placeholder={departamentoId ? "Todas las ciudades / municipios" : "Selecciona un departamento"}
             disabled={!departamentoId}
             onChange={handleCiudadMunicipio}
-          />
-          <FilterSelect
-            label="Barrio"
-            value={barrioId}
-            options={barriosOptions}
-            placeholder={ciudadMunicipioId ? "Todos los barrios" : "Selecciona una ciudad / municipio"}
-            disabled={!ciudadMunicipioId}
-            onChange={handleBarrio}
           />
           <div className="flex items-end">
             <Button type="button" variant="outline" onClick={limpiarFiltros} className="gap-2">

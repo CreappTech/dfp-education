@@ -1,12 +1,17 @@
 import { redirect } from "next/navigation"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { getCurrentUser, getProgramasCatalogo } from "@/lib/dal"
+import { hasFullAccess } from "@/types/database"
 import { ProgramasContent } from "@/components/catalogos/programas-content"
+
+export const metadata = {
+  title: "Programas",
+}
 
 export default async function CatalogProgramasPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
-  if (user.role !== "COORDINADOR_GENERAL") redirect("/dashboard")
+  if (!hasFullAccess(user.role)) redirect("/dashboard")
 
   const programas = await getProgramasCatalogo()
 

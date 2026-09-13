@@ -83,7 +83,7 @@ export function SolicitudForm({
   const [paisId, setPaisId] = useState("")
   const [departamentoId, setDepartamentoId] = useState("")
   const [municipioId, setMunicipioId] = useState("")
-  const [barrioId, setBarrioId] = useState("")
+  const [barrio, setBarrio] = useState("")
   const [estrato, setEstrato] = useState("")
   const [colegio, setColegio] = useState("")
   const [grado, setGrado] = useState("")
@@ -119,13 +119,12 @@ export function SolicitudForm({
 
   const departamentos = territorio.departamentos.filter((d) => d.country_id === paisId)
   const municipios = territorio.municipios.filter((m) => m.departamento_id === departamentoId)
-  const barrios = territorio.barrios.filter((b) => b.municipio_id === municipioId)
 
   function reset() {
     setPaisId("")
     setDepartamentoId("")
     setMunicipioId("")
-    setBarrioId("")
+    setBarrio("")
     setNombres("")
     setApellidos("")
     setTipoDocumento("CC")
@@ -173,7 +172,7 @@ export function SolicitudForm({
       pais_id: paisId || null,
       departamento_id: departamentoId || null,
       municipio_id: municipioId || null,
-      barrio_id: barrioId || null,
+      barrio: barrio || null,
       sexo: sexo || null,
       estrato: estrato ? Number(estrato) : null,
       colegio: colegio || null,
@@ -359,7 +358,7 @@ export function SolicitudForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="pais">País</Label>
-            <Select id="pais" className="mt-1" value={paisId} onChange={(e) => { setPaisId(e.target.value); setDepartamentoId(""); setMunicipioId(""); setBarrioId("") }}>
+            <Select id="pais" className="mt-1" value={paisId} onChange={(e) => { setPaisId(e.target.value); setDepartamentoId(""); setMunicipioId("") }}>
               <option value="">Selecciona…</option>
               {territorio.paises.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -368,7 +367,7 @@ export function SolicitudForm({
           </div>
           <div>
             <Label htmlFor="departamento">Departamento</Label>
-            <Select id="departamento" className="mt-1" value={departamentoId} onChange={(e) => { setDepartamentoId(e.target.value); setMunicipioId(""); setBarrioId("") }} disabled={!paisId}>
+            <Select id="departamento" className="mt-1" value={departamentoId} onChange={(e) => { setDepartamentoId(e.target.value); setMunicipioId("") }} disabled={!paisId}>
               <option value="">Selecciona…</option>
               {departamentos.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
@@ -377,7 +376,7 @@ export function SolicitudForm({
           </div>
           <div>
             <Label htmlFor="municipio">Ciudad / Municipio</Label>
-            <Select id="municipio" className="mt-1" value={municipioId} onChange={(e) => { setMunicipioId(e.target.value); setBarrioId("") }} disabled={!departamentoId}>
+            <Select id="municipio" className="mt-1" value={municipioId} onChange={(e) => { setMunicipioId(e.target.value) }} disabled={!departamentoId}>
               <option value="">Selecciona…</option>
               {municipios.map((m) => (
                 <option key={m.id} value={m.id}>{m.name}</option>
@@ -386,12 +385,7 @@ export function SolicitudForm({
           </div>
           <div>
             <Label htmlFor="barrio">Barrio</Label>
-            <Select id="barrio" className="mt-1" value={barrioId} onChange={(e) => setBarrioId(e.target.value)} disabled={!municipioId}>
-              <option value="">Selecciona…</option>
-              {barrios.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </Select>
+            <Input id="barrio" className="mt-1" value={barrio} onChange={(e) => setBarrio(e.target.value)} placeholder="Opcional" maxLength={120} autoComplete="off" />
           </div>
           <div>
             <Label htmlFor="direccion">Dirección</Label>

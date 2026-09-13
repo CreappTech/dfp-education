@@ -26,6 +26,7 @@ import {
   getProgramasCatalogo,
   getSedesParaBandeja,
 } from "@/lib/dal"
+import { hasFullAccess } from "@/types/database"
 import { getPendingCoordinators } from "@/lib/dal/memberships"
 import { parseSupervisionParams } from "@/modules/supervision/dashboard/query-params"
 import { Users, BookOpen, MapPin, ArrowUpRight, Clock, UserCog, TriangleAlert } from "lucide-react"
@@ -232,7 +233,7 @@ async function SupervisionDashboard({
   return (
     <>
       <PageHeader title={title} description="Dashboard de supervisión de la operación" />
-      {user!.role === "COORDINADOR_GENERAL" && (
+      {hasFullAccess(user!.role) && (
         <Suspense fallback={null}>
           <PendingCoordinators />
         </Suspense>
@@ -285,7 +286,7 @@ export default async function DashboardPage({
   const user = await getCurrentUser()
   if (!user) redirect("/login")
 
-  if (user.role === "COORDINADOR_GENERAL" || user.role === "COORDINADOR_PAIS") {
+  if (hasFullAccess(user.role) || user.role === "COORDINADOR_PAIS") {
     const params = await searchParams
     const filters = parseSupervisionParams(params)
     return <SupervisionDashboard user={user} filters={filters} />

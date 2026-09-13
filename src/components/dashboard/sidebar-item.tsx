@@ -11,9 +11,10 @@ interface SidebarItemProps {
   label: string
   isActive?: boolean
   onClick?: () => void
+  collapsed?: boolean
 }
 
-export function SidebarItem({ href, icon: Icon, label, isActive, onClick }: SidebarItemProps) {
+export function SidebarItem({ href, icon: Icon, label, isActive, onClick, collapsed = false }: SidebarItemProps) {
   const pathname = usePathname()
   const active = isActive ?? pathname === href
 
@@ -24,14 +25,14 @@ export function SidebarItem({ href, icon: Icon, label, isActive, onClick }: Side
       title={label}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150 pointer-coarse:min-h-11",
-        "md:justify-center lg:justify-start",
+        collapsed ? "md:justify-center" : "md:justify-start",
         active
           ? "bg-sidebar-active-bg text-sidebar-active-text border-l-[3px] border-primary"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
     >
       <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2 : 1.5} />
-      <span className="hidden lg:inline">{label}</span>
+      <span className={cn("inline", collapsed && "md:hidden")}>{label}</span>
     </Link>
   )
 }

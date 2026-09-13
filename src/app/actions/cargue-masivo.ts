@@ -8,7 +8,6 @@ import {
   getPaises,
   getDepartamentos,
   getMunicipios,
-  getBarrios,
 } from "@/lib/dal"
 import { puedeRegistrar, registrarSolicitud } from "@/lib/dal/solicitudes"
 import {
@@ -55,17 +54,15 @@ interface MapasCargue {
   paises: Map<string, string>
   departamentos: Map<string, { id: string; country_id: string }>
   municipios: Map<string, { id: string; departamento_id: string }>
-  barrios: Map<string, { id: string; municipio_id: string }>
 }
 
 async function construirMapas(): Promise<{ mapas: MapasCargue; sedesScope: Set<string> }> {
-  const [sedes, programas, paises, departamentos, municipios, barrios] = await Promise.all([
+  const [sedes, programas, paises, departamentos, municipios] = await Promise.all([
     getSedesParaBandeja(),
     getProgramasCatalogo(),
     getPaises(),
     getDepartamentos(),
     getMunicipios(),
-    getBarrios(),
   ])
 
   return {
@@ -78,9 +75,6 @@ async function construirMapas(): Promise<{ mapas: MapasCargue; sedesScope: Set<s
       ),
       municipios: new Map(
         municipios.map((m) => [normalizarTexto(m.name), { id: m.id, departamento_id: m.departamento_id }])
-      ),
-      barrios: new Map(
-        barrios.map((b) => [normalizarTexto(b.name), { id: b.id, municipio_id: b.municipio_id }])
       ),
     },
     sedesScope: new Set(sedes.map((s) => s.id)),
@@ -115,11 +109,11 @@ function construirPayload(
   if (!programaId) return { error: `El programa '${programaNombre}' no existe en el catálogo.` }
   out.programa_id = programaId
 
-  // Territorio con validación jerárquica (país → departamento → municipio → barrio).
+  // Territorio con validación jerárquica (país → departamento → municipio).
+  // El barrio es texto libre (ya no se valida contra catálogo).
   const pais = normalizarTexto(fila.pais)
   const departamento = normalizarTexto(fila.departamento)
   const municipio = normalizarTexto(fila.municipio)
-  const barrio = normalizarTexto(fila.barrio)
 
   if (pais) {
     const paisId = m.paises.get(pais)
@@ -144,15 +138,7 @@ function construirPayload(
     }
     out.municipio_id = mun.id
   }
-  if (barrio) {
-    if (!municipio) return { error: "Para indicar el barrio primero debes indicar el municipio." }
-    const bar = m.barrios.get(barrio)
-    if (!bar) return { error: `El barrio '${fila.barrio}' no existe en el catálogo.` }
-    if (bar.municipio_id !== out.municipio_id) {
-      return { error: `El barrio '${fila.barrio}' no pertenece al municipio indicado.` }
-    }
-    out.barrio_id = bar.id
-  }
+  out.barrio = fila.barrio || null
 
   // Datos personales (los vacíos se envían como null; el RPC los normaliza).
   out.nombres = fila.nombres

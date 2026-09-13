@@ -1,7 +1,8 @@
 -- ============================================================
 -- RLS gate: catálogos territoriales + sedes + programas
 --
--- Verifica que la escritura de los 5 catálogos queda restringida
+-- Verifica que la escritura de los catálogos territoriales (país,
+-- departamento, ciudad / municipio), sedes y programas queda restringida
 -- a COORDINADOR_GENERAL (según user_role del contexto activo),
 -- que la lectura es para cualquier authenticated, y que las
 -- políticas '..._select_admin' permiten ver registros inactivos
@@ -29,13 +30,9 @@ INSERT INTO public.municipios (id, departamento_id, name)
 VALUES ('f5555555-0000-4000-8000-000000000021', 'f5555555-0000-4000-8000-000000000011', 'RLS-CatMuni')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.barrios (id, municipio_id, name)
-VALUES ('f5555555-0000-4000-8000-000000000031', 'f5555555-0000-4000-8000-000000000021', 'RLS-CatBarrio')
-ON CONFLICT (id) DO NOTHING;
-
 -- Sede deliberadamente inactiva: solo el general debe verla (select_admin)
-INSERT INTO public.sedes (id, municipio_id, barrio_id, name, address, is_active)
-VALUES ('f5555555-0000-4000-8000-000000000041', 'f5555555-0000-4000-8000-000000000021', 'f5555555-0000-4000-8000-000000000031', 'RLS-CatSede', 'Calle RLS 123', false)
+INSERT INTO public.sedes (id, municipio_id, barrio, name, address, is_active)
+VALUES ('f5555555-0000-4000-8000-000000000041', 'f5555555-0000-4000-8000-000000000021', 'RLS-BarrioLibre', 'RLS-CatSede', 'Calle RLS 123', false)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.programas (id, name, description, is_active)
@@ -91,13 +88,6 @@ BEGIN
   END;
 
   BEGIN
-    SELECT count(*) INTO n FROM public.barrios WHERE id = 'f5555555-0000-4000-8000-000000000031';
-    IF n IS DISTINCT FROM 0 THEN RAISE EXCEPTION 'T1 fail: anon ve barrios'; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
-
-  BEGIN
     SELECT count(*) INTO n FROM public.sedes WHERE id = 'f5555555-0000-4000-8000-000000000041';
     IF n IS DISTINCT FROM 0 THEN RAISE EXCEPTION 'T1 fail: anon ve sedes'; END IF;
   EXCEPTION WHEN insufficient_privilege THEN
@@ -133,9 +123,6 @@ BEGIN
   SELECT count(*) INTO n FROM public.municipios WHERE id = 'f5555555-0000-4000-8000-000000000021';
   IF n <> 1 THEN RAISE EXCEPTION 'T2 fail: general ve %/1 municipio', n; END IF;
 
-  SELECT count(*) INTO n FROM public.barrios WHERE id = 'f5555555-0000-4000-8000-000000000031';
-  IF n <> 1 THEN RAISE EXCEPTION 'T2 fail: general ve %/1 barrio', n; END IF;
-
   -- Sede inactiva visible SOLO por select_admin
   SELECT count(*) INTO n FROM public.sedes WHERE id = 'f5555555-0000-4000-8000-000000000041';
   IF n <> 1 THEN RAISE EXCEPTION 'T2 fail: general ve %/1 sede inactiva', n; END IF;
@@ -150,7 +137,6 @@ DO $$
 DECLARE
   v_depto uuid := 'f5555555-0000-4000-8000-000000000012';
   v_muni  uuid := 'f5555555-0000-4000-8000-000000000022';
-  v_barrio uuid := 'f5555555-0000-4000-8000-000000000032';
   v_sede  uuid := 'f5555555-0000-4000-8000-000000000042';
   v_prog  uuid := 'f5555555-0000-4000-8000-000000000053';
   n int;
@@ -166,11 +152,6 @@ BEGIN
   INSERT INTO public.municipios (id, departamento_id, name) VALUES (v_muni, 'f5555555-0000-4000-8000-000000000011', 'RLS-TmpMuni');
   UPDATE public.municipios SET name = 'RLS-TmpMuni2' WHERE id = v_muni;
   DELETE FROM public.municipios WHERE id = v_muni;
-
-  -- barrio
-  INSERT INTO public.barrios (id, municipio_id, name) VALUES (v_barrio, 'f5555555-0000-4000-8000-000000000021', 'RLS-TmpBarrio');
-  UPDATE public.barrios SET name = 'RLS-TmpBarrio2' WHERE id = v_barrio;
-  DELETE FROM public.barrios WHERE id = v_barrio;
 
   -- sede
   INSERT INTO public.sedes (id, municipio_id, name, is_active) VALUES (v_sede, 'f5555555-0000-4000-8000-000000000021', 'RLS-TmpSede', true);
@@ -212,9 +193,6 @@ BEGIN
   SELECT count(*) INTO n FROM public.municipios WHERE id = 'f5555555-0000-4000-8000-000000000021';
   IF n <> 1 THEN RAISE EXCEPTION 'T3 fail: pais no lee municipios'; END IF;
 
-  SELECT count(*) INTO n FROM public.barrios WHERE id = 'f5555555-0000-4000-8000-000000000031';
-  IF n <> 1 THEN RAISE EXCEPTION 'T3 fail: pais no lee barrios'; END IF;
-
   -- no ve registros inactivos (solo select básica -> is_active = true)
   SELECT count(*) INTO n FROM public.sedes WHERE id = 'f5555555-0000-4000-8000-000000000041';
   IF n <> 0 THEN RAISE EXCEPTION 'T3 fail: pais ve sede inactiva'; END IF;
@@ -244,10 +222,6 @@ BEGIN
   WHERE id = 'f5555555-0000-4000-8000-000000000011';
   GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 0 THEN RAISE EXCEPTION 'T3 fail: pais editó departamento (%)', n; END IF;
-
-  DELETE FROM public.barrios WHERE id = 'f5555555-0000-4000-8000-000000000031';
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'T3 fail: pais borró barrio (%)', n; END IF;
 
   UPDATE public.sedes SET is_active = true WHERE id = 'f5555555-0000-4000-8000-000000000041';
   GET DIAGNOSTICS n = ROW_COUNT;
@@ -341,7 +315,6 @@ DELETE FROM public.programas WHERE id IN (
   'f5555555-0000-4000-8000-000000000052',
   'f5555555-0000-4000-8000-000000000053'
 );
-DELETE FROM public.barrios WHERE id IN ('f5555555-0000-4000-8000-000000000031', 'f5555555-0000-4000-8000-000000000032');
 DELETE FROM public.municipios WHERE id IN ('f5555555-0000-4000-8000-000000000021', 'f5555555-0000-4000-8000-000000000022');
 DELETE FROM public.departamentos WHERE id IN ('f5555555-0000-4000-8000-000000000011', 'f5555555-0000-4000-8000-000000000012');
 DELETE FROM public.countries WHERE id = 'f5555555-0000-4000-8000-000000000001';

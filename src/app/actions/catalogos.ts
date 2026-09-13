@@ -4,6 +4,7 @@ import { z } from "zod"
 import { refresh } from "next/cache"
 import { getCurrentUser } from "@/lib/dal"
 import { getRequestMeta } from "@/lib/dal/catalogos"
+import { hasFullAccess } from "@/types/database"
 import * as cat from "@/lib/dal/catalogos"
 
 export interface ActionState {
@@ -14,8 +15,8 @@ export interface ActionState {
 async function requireCoordinadorGeneral(): Promise<ActionState | null> {
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: "Sesión inválida." }
-  if (user.role !== "COORDINADOR_GENERAL") {
-    return { ok: false, error: "Permiso denegado: se requiere Coordinador General." }
+  if (!hasFullAccess(user.role)) {
+    return { ok: false, error: "Permiso denegado: se requiere Coordinador General o Super Administrador." }
   }
   return null
 }
@@ -221,68 +222,12 @@ export async function setMunicipioActiveAction(input: { id: string; isActive: bo
   return { ok: true }
 }
 
-// --- barrios --------------------------------------------------------------
-
-export async function createBarrioAction(input: {
-  municipioId: string
-  name: string
-  isActive?: boolean
-}): Promise<ActionState> {
-  const guard = await requireCoordinadorGeneral()
-  if (guard) return guard
-
-  const parsed = z
-    .object({ municipioId: uuid, name: nameSchema, isActive: isActiveSchema })
-    .safeParse(input)
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
-
-  const res = await cat.createBarrio(parsed.data, await getRequestMeta())
-  if (res.error) return { ok: false, error: friendlyError(res, "barrio") }
-
-  refresh()
-  return { ok: true }
-}
-
-export async function updateBarrioAction(input: { id: string; name: string; isActive?: boolean }): Promise<ActionState> {
-  const guard = await requireCoordinadorGeneral()
-  if (guard) return guard
-
-  const parsed = z
-    .object({ id: uuid, name: nameSchema, isActive: isActiveSchema })
-    .safeParse(input)
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
-
-  const res = await cat.updateBarrio(
-    parsed.data.id,
-    { name: parsed.data.name, isActive: parsed.data.isActive },
-    await getRequestMeta(),
-  )
-  if (res.error) return { ok: false, error: friendlyError(res, "barrio") }
-
-  refresh()
-  return { ok: true }
-}
-
-export async function setBarrioActiveAction(input: { id: string; isActive: boolean }): Promise<ActionState> {
-  const guard = await requireCoordinadorGeneral()
-  if (guard) return guard
-
-  const parsed = z.object({ id: uuid, isActive: z.boolean() }).safeParse(input)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos." }
-
-  const res = await cat.setBarrioActive(parsed.data.id, parsed.data.isActive, await getRequestMeta())
-  if (res.error) return { ok: false, error: friendlyError(res, "barrio") }
-
-  refresh()
-  return { ok: true }
-}
-
 // --- sedes ----------------------------------------------------------------
 
 export async function createSedeAction(input: {
   name: string
   municipioId: string
-  barrioId?: string | null
+  barrio?: string | null
   address?: string | null
 }): Promise<ActionState> {
   const guard = await requireCoordinadorGeneral()
@@ -292,7 +237,7 @@ export async function createSedeAction(input: {
     .object({
       name: nameSchema,
       municipioId: uuid,
-      barrioId: uuid.nullable().optional(),
+      barrio: z.string().trim().max(120).nullable().optional(),
       address: z.string().trim().max(255).nullable().optional(),
     })
     .safeParse(input)
@@ -309,7 +254,7 @@ export async function updateSedeAction(input: {
   id: string
   name: string
   municipioId: string
-  barrioId?: string | null
+  barrio?: string | null
   address?: string | null
   isActive?: boolean
 }): Promise<ActionState> {
@@ -321,7 +266,7 @@ export async function updateSedeAction(input: {
       id: uuid,
       name: nameSchema,
       municipioId: uuid,
-      barrioId: uuid.nullable().optional(),
+      barrio: z.string().trim().max(120).nullable().optional(),
       address: z.string().trim().max(255).nullable().optional(),
       isActive: z.boolean().optional().default(true),
     })

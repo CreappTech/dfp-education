@@ -17,7 +17,7 @@ export const baseInput = z.object({
   pais_id: opcional(36),
   departamento_id: opcional(36),
   municipio_id: opcional(36),
-  barrio_id: opcional(36),
+  barrio: opcional(120),
   sexo: z.enum(["M", "F", "O"]).nullable().optional(),
   estrato: z.coerce.number().int().min(1).max(6).nullable().optional(),
   colegio: opcional(150),

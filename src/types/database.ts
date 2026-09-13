@@ -9,6 +9,14 @@ export type UserRole =
   | 'COORDINADOR_SEDE'
   | 'TUTOR_GRUPO'
   | 'COORDINADOR_PROGRAMA'
+  | 'SUPER_ADMIN'
+
+/** Roles con acceso total al sistema (SUPER_ADMIN se comporta como GENERAL). */
+export const FULL_ACCESS_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'COORDINADOR_GENERAL'] as const
+
+export function hasFullAccess(role: UserRole): boolean {
+  return FULL_ACCESS_ROLES.includes(role)
+}
 
 export interface Profile {
   id: string
@@ -46,19 +54,11 @@ export interface Municipio {
   created_at: string
 }
 
-export interface Barrio {
-  id: string
-  municipio_id: string
-  name: string
-  is_active: boolean
-  created_at: string
-}
-
 export interface Sede {
   id: string
   name: string
   municipio_id: string
-  barrio_id: string | null
+  barrio: string | null
   address: string | null
   is_active: boolean
   created_at: string
@@ -145,6 +145,7 @@ export interface DashboardUser {
 
 // Role display config
 export const ROLE_LABELS: Record<UserRole, string> = {
+  SUPER_ADMIN: 'Super Administrador',
   COORDINADOR_GENERAL: 'Coordinador General',
   COORDINADOR_PAIS: 'Coordinador de País',
   COORDINADOR_SEDE: 'Coordinador de Sede',
@@ -153,6 +154,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 }
 
 export const ROLE_COLORS: Record<UserRole, string> = {
+  SUPER_ADMIN: 'bg-purple-50 text-purple-700',
   COORDINADOR_GENERAL: 'bg-[#EFF4FF] text-primary',
   COORDINADOR_PAIS: 'bg-[#EFF4FF] text-primary',
   COORDINADOR_SEDE: 'bg-[#EFF4FF] text-primary',
@@ -188,7 +190,7 @@ export interface Solicitud {
   pais_id: string | null
   departamento_id: string | null
   municipio_id: string | null
-  barrio_id: string | null
+  barrio: string | null
   sexo: 'M' | 'F' | 'O' | null
   estrato: number | null
   colegio: string | null
@@ -269,3 +271,144 @@ export const CONSENTIMIENTO_LABELS: Record<ConsentimientoTipo, string> = {
   general: 'Aceptación de consentimientos del programa',
   habeas_data: 'Aceptación de tratamiento de datos (Habeas Data)',
 }
+
+// ---- Módulo Grupos & Rotación de Tutores (spec 00019-00021) ----------------
+
+export type Alumno = {
+  id: string
+  solicitud_id: string
+  nombres: string
+  apellidos: string
+  fecha_nacimiento: string
+  menor_edad: boolean
+  tipo_documento: string
+  numero_documento: string
+  sexo: 'M' | 'F' | 'O' | null
+  programa_id: string
+  sede_id: string
+  created_at: string
+}
+
+export type GrupoEstado = 'activo' | 'cerrado'
+
+export interface Grupo {
+  id: string
+  programa_id: string
+  sede_id: string
+  nombre: string
+  estado: GrupoEstado
+  creado_por: string
+  created_at: string
+}
+
+export interface GrupoAlumno {
+  id: string
+  grupo_id: string
+  alumno_id: string
+  fecha_ingreso: string
+  fecha_salida: string | null
+  registrado_por: string
+  created_at: string
+}
+
+export type GrupoTutorMotivo =
+  | 'rotacion_programada'
+  | 'reemplazo_extendido'
+  | 'otro'
+
+export interface GrupoTutorAsignacion {
+  id: string
+  grupo_id: string
+  tutor_id: string
+  fecha_inicio: string
+  fecha_fin: string | null
+  motivo: GrupoTutorMotivo
+  asignado_por: string
+  created_at: string
+}
+
+export type CicloEstado = 'activo' | 'cerrado'
+
+export interface CicloRotacion {
+  id: string
+  programa_id: string
+  duracion_semanas: number
+  fecha_inicio_ciclo: string
+  estado: CicloEstado
+  creado_por: string
+  created_at: string
+}
+
+export interface CicloRotacionTutor {
+  ciclo_id: string
+  tutor_id: string
+  orden: number
+}
+
+export type TipoReemplazo = 'incapacidad' | 'permiso' | 'otro'
+
+export interface ReemplazoTutor {
+  id: string
+  grupo_id: string
+  fecha: string
+  tutor_titular_id: string
+  tutor_suplente_id: string
+  motivo: TipoReemplazo
+  autorizado_por: string
+  created_at: string
+}
+
+export interface SesionClase {
+  id: string
+  grupo_id: string
+  fecha: string
+  tutor_id: string
+  creado_por: string
+  created_at: string
+}
+
+export type AsistenciaEstado = 'presente' | 'ausente' | 'tarde' | 'justificado'
+
+export interface Asistencia {
+  id: string
+  sesion_id: string
+  alumno_id: string
+  estado: AsistenciaEstado
+  observacion: string | null
+  registrado_por: string
+  created_at: string
+}
+
+/** Fila de rotación propuesta por previsualizar_rotacion RPC. */
+export interface PropuestaRotacion {
+  grupo_id: string
+  tutor_id: string
+  fecha_inicio: string
+  fecha_fin: string
+}
+
+// Constants / labels ---------------------------------------------------------
+export const GRUPO_ESTADO_LABELS: Record<GrupoEstado, string> = {
+  activo: 'Activo',
+  cerrado: 'Cerrado',
+}
+
+export const ASISTENCIA_ESTADOS: AsistenciaEstado[] = [
+  'presente',
+  'ausente',
+  'tarde',
+  'justificado',
+]
+
+export const ASISTENCIA_LABELS: Record<AsistenciaEstado, string> = {
+  presente: 'Presente',
+  ausente: 'Ausente',
+  tarde: 'Llegó tarde',
+  justificado: 'Justificado',
+}
+
+export const REEMPLAZO_MOTIVO_OPTIONS: { value: TipoReemplazo; label: string }[] = [
+  { value: 'incapacidad', label: 'Incapacidad' },
+  { value: 'permiso', label: 'Permiso' },
+  { value: 'otro', label: 'Otro' },
+]
