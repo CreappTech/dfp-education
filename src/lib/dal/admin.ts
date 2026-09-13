@@ -9,6 +9,14 @@ export interface AdminUser {
   lastSignInAt: string | null
 }
 
+export interface UserFilters {
+  search?: string
+  sedeId?: string | null
+  programaId?: string | null
+  countryId?: string | null
+  onlyActive?: boolean
+}
+
 /** Create a user by email + password and ensure their profile row exists (service_role). */
 export async function adminCreateUser(email: string, fullName: string, password: string) {
   const supabase = createAdminClient()
@@ -41,13 +49,13 @@ export async function adminCreateUser(email: string, fullName: string, password:
 }
 
 /** List auth users (service_role) for the user management screen. */
-export async function adminListUsers(): Promise<AdminUser[]> {
+export async function adminListUsers(filters?: UserFilters): Promise<AdminUser[]> {
   const supabase = createAdminClient()
 
   const { data, error } = await supabase.auth.admin.listUsers()
   if (error || !data?.users) return []
 
-  return data.users.map((u) => ({
+  let users = data.users.map((u) => ({
     id: u.id,
     email: u.email ?? null,
     fullName:
@@ -57,6 +65,17 @@ export async function adminListUsers(): Promise<AdminUser[]> {
     createdAt: u.created_at,
     lastSignInAt: u.last_sign_in_at ?? null,
   }))
+
+  if (filters?.search) {
+    const term = filters.search.toLowerCase()
+    users = users.filter(
+      (u) =>
+        u.fullName.toLowerCase().includes(term) ||
+        (u.email ?? '').toLowerCase().includes(term)
+    )
+  }
+
+  return users
 }
 
 /** Toggle a profile's active flag (soft disable). */

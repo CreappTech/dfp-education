@@ -1,15 +1,18 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import { ChevronLeft, ChevronRight, Pencil, Plus, Power, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react"
+import { useMemo, useState, useTransition } from "react"
+import { ChevronLeft, ChevronRight, FilterX, Pencil, Plus, Power, RefreshCw, Search, ShieldAlert, TriangleAlert } from "lucide-react"
 import { editMembershipAction, revokeMembershipAction } from "@/app/actions/usuarios"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import { UserDialog } from "./user-dialog"
 import { ROLE_COLORS, ROLE_LABELS } from "@/types/database"
 import type { AdminUser } from "@/lib/dal/admin"
-import type { Membership } from "@/types/database"
+import type { Membership, UserRole } from "@/types/database"
 import type { ScopeOption } from "@/app/usuarios/page"
 
 export interface Scopes {
@@ -46,6 +49,30 @@ function initials(name: string) {
 function scopeName(list: ScopeOption[], id: string | null) {
   if (!id) return null
   return list.find((x) => x.id === id)?.name ?? null
+}
+
+function ToolbarSelect({
+  label,
+  value,
+  onChange,
+  placeholder,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{placeholder}</option>
+        {children}
+      </Select>
+    </div>
+  )
 }
 
 function EstadoChip({ active }: { active: boolean }) {
@@ -230,10 +257,71 @@ export function UsuariosContent({
 }: UsuariosContentProps) {
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState("")
+  const [role, setRole] = useState("")
+  const [sedeId, setSedeId] = useState("")
+  const [programaId, setProgramaId] = useState("")
+  const [countryId, setCountryId] = useState("")
+  const [estado, setEstado] = useState("")
+  const [asignacion, setAsignacion] = useState("")
 
-  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
+  const filteredUsers = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return users.filter((u) => {
+      const m = (membershipsByUser[u.id] ?? []).find((x) => x.is_active) ?? null
+
+      if (
+        term &&
+        !u.fullName.toLowerCase().includes(term) &&
+        !(u.email ?? "").toLowerCase().includes(term)
+      ) {
+        return false
+      }
+      if (role === "SIN_ROL") {
+        if (m) return false
+      } else if (role && m?.role !== role) {
+        return false
+      }
+      if (sedeId && m?.sede_id !== sedeId) return false
+      if (programaId && m?.programa_id !== programaId) return false
+      if (countryId && m?.country_id !== countryId) return false
+      if (estado === "activo" && !m?.is_active) return false
+      if (estado === "inactivo" && (!m || m.is_active)) return false
+      if (asignacion && m?.estado_asignacion !== asignacion) return false
+      return true
+    })
+  }, [users, membershipsByUser, search, role, sedeId, programaId, countryId, estado, asignacion])
+
+  const hasFilters =
+    search.trim() !== "" ||
+    role !== "" ||
+    sedeId !== "" ||
+    programaId !== "" ||
+    countryId !== "" ||
+    estado !== "" ||
+    asignacion !== ""
+
+  function clearFilters() {
+    setSearch("")
+    setRole("")
+    setSedeId("")
+    setProgramaId("")
+    setCountryId("")
+    setEstado("")
+    setAsignacion("")
+    setPage(1)
+  }
+
+  function setFilter(setter: (value: string) => void) {
+    return (value: string) => {
+      setter(value)
+      setPage(1)
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const pagedUsers = users.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const pagedUsers = filteredUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   return (
     <div className="space-y-6">
@@ -263,11 +351,79 @@ export function UsuariosContent({
       )}
 
       <Card className="overflow-hidden">
-        {pagedUsers.length === 0 ? (
+        <div className="border-b border-border p-5">
+          <div className="flex flex-col gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-placeholder" />
+              <Input
+                value={search}
+                onChange={(e) => setFilter(setSearch)(e.target.value)}
+                placeholder="Buscar por nombre o correo..."
+                className="pl-10"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ToolbarSelect label="Rol" value={role} onChange={setFilter(setRole)} placeholder="Todos los roles">
+                <option value="SIN_ROL">Sin rol</option>
+                {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </ToolbarSelect>
+              <ToolbarSelect label="Sede" value={sedeId} onChange={setFilter(setSedeId)} placeholder="Todas las sedes">
+                {scopeOptions.sedes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </ToolbarSelect>
+              <ToolbarSelect label="Programa" value={programaId} onChange={setFilter(setProgramaId)} placeholder="Todos los programas">
+                {scopeOptions.programas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </ToolbarSelect>
+              <ToolbarSelect label="País" value={countryId} onChange={setFilter(setCountryId)} placeholder="Todos los países">
+                {scopeOptions.countries.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </ToolbarSelect>
+              <ToolbarSelect label="Estado" value={estado} onChange={setFilter(setEstado)} placeholder="Activos e inactivos">
+                <option value="activo">Activo</option>
+                <option value="inactivo">Inactivo</option>
+              </ToolbarSelect>
+              <ToolbarSelect label="Asignación" value={asignacion} onChange={setFilter(setAsignacion)} placeholder="Asignada y pendiente">
+                <option value="asignado">Asignado</option>
+                <option value="pendiente">Pendiente</option>
+              </ToolbarSelect>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">
+                {filteredUsers.length} {filteredUsers.length === 1 ? "usuario" : "usuarios"}
+              </p>
+              {hasFilters && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1.5">
+                  <FilterX className="h-3.5 w-3.5" />
+                  Limpiar filtros
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {filteredUsers.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-10 text-center">
             <ShieldAlert className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              No hay usuarios para mostrar.
+              {hasFilters
+                ? "No hay usuarios que coincidan con los filtros seleccionados."
+                : "No hay usuarios para mostrar."}
             </p>
           </div>
         ) : (
@@ -373,7 +529,7 @@ export function UsuariosContent({
               </table>
             </div>
 
-            {users.length > PAGE_SIZE && (
+            {filteredUsers.length > PAGE_SIZE && (
               <div className="flex items-center justify-between border-t border-border px-5 py-3">
                 <p className="text-xs text-muted-foreground">
                   Página {safePage} de {totalPages}
