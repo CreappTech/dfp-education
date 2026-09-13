@@ -1,5 +1,9 @@
 import Image from "next/image"
 
+export const metadata = {
+  title: "Iniciar sesión",
+}
+
 export default function AuthLayout({
   children,
 }: {

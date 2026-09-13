@@ -3,6 +3,10 @@ import { BookOpen } from "lucide-react"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { getCurrentUser, getProgramasCatalogo } from "@/lib/dal"
 
+export const metadata = {
+  title: "Programas",
+}
+
 export default async function ProgramasPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")

@@ -4,6 +4,10 @@ import { Card } from "@/components/ui/card"
 import { getCurrentUser, getSolicitudFormData } from "@/lib/dal"
 import { SolicitudForm } from "@/components/estudiantes/solicitud-form"
 
+export const metadata = {
+  title: "Nuevo estudiante",
+}
+
 export default async function NuevoEstudiantePage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")

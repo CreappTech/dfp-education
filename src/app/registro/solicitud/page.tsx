@@ -2,6 +2,10 @@ import { getPublicRegistroData } from "@/lib/dal"
 import { SolicitudForm } from "@/components/estudiantes/solicitud-form"
 import { Card } from "@/components/ui/card"
 
+export const metadata = {
+  title: "Solicitud de registro",
+}
+
 export default async function SolicitudPublicaPage({
   searchParams,
 }: {

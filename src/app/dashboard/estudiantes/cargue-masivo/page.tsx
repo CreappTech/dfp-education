@@ -4,6 +4,10 @@ import { getCurrentUser } from "@/lib/dal"
 import { puedeRegistrar } from "@/lib/dal/solicitudes"
 import { CargueMasivoForm } from "@/components/estudiantes/cargue-masivo-form"
 
+export const metadata = {
+  title: "Cargue masivo",
+}
+
 export default async function CargueMasivoPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")

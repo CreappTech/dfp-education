@@ -4,6 +4,10 @@ import { getScopeNames } from "@/lib/dal/memberships"
 import { DashboardShell } from "@/components/dashboard/shell"
 import { PendienteAsignacion } from "@/components/usuarios/pendiente-asignacion"
 
+export const metadata = {
+  title: "Dashboard",
+}
+
 export default async function DashboardLayout({
   children,
 }: {

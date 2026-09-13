@@ -1,6 +1,10 @@
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Card } from "@/components/ui/card"
 
+export const metadata = {
+  title: "Seguimiento",
+}
+
 export default function SeguimientoPage() {
   return (
     <>

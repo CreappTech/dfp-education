@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getPublicRegistroData } from "@/lib/dal"
 
+export const metadata = {
+  title: "Registro",
+}
+
 export default async function RegistroLandingPage() {
   const data = await getPublicRegistroData()
   const programas = data?.programas ?? []

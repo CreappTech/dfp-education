@@ -3,6 +3,10 @@ import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
+export const metadata = {
+  title: "Sesión cerrada",
+}
+
 export default function LogoutPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">

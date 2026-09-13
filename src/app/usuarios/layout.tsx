@@ -3,6 +3,10 @@ import { getCurrentUser } from "@/lib/dal"
 import { getScopeNames } from "@/lib/dal/memberships"
 import { DashboardShell } from "@/components/dashboard/shell"
 
+export const metadata = {
+  title: "Usuarios",
+}
+
 export default async function UsuariosLayout({
   children,
 }: {
