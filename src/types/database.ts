@@ -412,3 +412,103 @@ export const REEMPLAZO_MOTIVO_OPTIONS: { value: TipoReemplazo; label: string }[]
   { value: 'permiso', label: 'Permiso' },
   { value: 'otro', label: 'Otro' },
 ]
+
+// ---- Módulo Inventario de Recursos Didácticos (00031) ----------------------
+
+export interface Modulo {
+  id: string
+  programa_id: string
+  nombre: string
+  descripcion: string | null
+  orden: number
+  activo: boolean
+  creado_por: string
+  created_at: string
+}
+
+export type MaterialUnidad = 'pieza' | 'kit' | 'paquete'
+
+export interface Material {
+  id: string
+  modulo_id: string
+  nombre: string
+  descripcion: string | null
+  unidad: MaterialUnidad
+  activo: boolean
+  creado_por: string
+  created_at: string
+}
+
+export type InventarioEstado = 'pendiente' | 'parcial' | 'completo'
+
+export interface InventarioSede {
+  id: string
+  material_id: string
+  sede_id: string
+  cantidad_solicitada: number
+  cantidad_recibida: number | null
+  estado: InventarioEstado
+  solicitado_por: string
+  fecha_solicitud: string
+  fecha_recepcion: string | null
+  notas: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type MotivoNoEntrega =
+  | 'ausente'
+  | 'no_retiro'
+  | 'material_insuficiente'
+  | 'retiro_programa'
+  | 'danado'
+  | 'otro'
+
+export interface DistribucionAlumno {
+  id: string
+  inventario_sede_id: string
+  alumno_id: string
+  entregado: boolean
+  fecha_entrega: string | null
+  motivo_no_entrega: MotivoNoEntrega | null
+  notas: string | null
+  registrado_por: string
+  created_at: string
+  updated_at: string
+}
+
+export const MATERIAL_UNIDAD_LABELS: Record<MaterialUnidad, string> = {
+  pieza: 'Pieza',
+  kit: 'Kit',
+  paquete: 'Paquete',
+}
+
+export const MATERIAL_UNIDAD_OPTIONS: { value: MaterialUnidad; label: string }[] = [
+  { value: 'pieza', label: 'Pieza' },
+  { value: 'kit', label: 'Kit' },
+  { value: 'paquete', label: 'Paquete' },
+]
+
+export const INVENTARIO_ESTADO_LABELS: Record<InventarioEstado, string> = {
+  pendiente: 'Pendiente',
+  parcial: 'Recepción parcial',
+  completo: 'Completo',
+}
+
+export const MOTIVO_NO_ENTREGA_LABELS: Record<MotivoNoEntrega, string> = {
+  ausente: 'Ausente el día de entrega',
+  no_retiro: 'No retiró el material',
+  material_insuficiente: 'Material insuficiente',
+  retiro_programa: 'Se retiró del programa',
+  danado: 'Material dañado',
+  otro: 'Otro',
+}
+
+export const MOTIVO_NO_ENTREGA_OPTIONS: { value: MotivoNoEntrega; label: string }[] = [
+  { value: 'ausente', label: 'Ausente el día de entrega' },
+  { value: 'no_retiro', label: 'No retiró el material' },
+  { value: 'material_insuficiente', label: 'Material insuficiente' },
+  { value: 'retiro_programa', label: 'Se retiró del programa' },
+  { value: 'danado', label: 'Material dañado' },
+  { value: 'otro', label: 'Otro' },
+]

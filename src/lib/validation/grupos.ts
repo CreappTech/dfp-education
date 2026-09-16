@@ -88,6 +88,10 @@ export const abrirSesionDelDiaSchema = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Fecha inválida." }),
 })
 
+export const eliminarGrupoSchema = z.object({
+  grupoId: uuid,
+})
+
 export const marcarAsistenciaSchema = z.object({
   sesionId: uuid,
   asistencias: z

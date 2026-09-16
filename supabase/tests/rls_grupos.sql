@@ -359,6 +359,141 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- 6e. Eliminación real de grupos (00030): DELETE RLS + CASCADE -----------
+-- Fixture de los grupos 005 (a cargo del COORDINADOR_PROGRAMA) y 006
+-- (a cargo del GENERAL) con hijos en todas las tablas dependientes.
+DELETE FROM public.grupos WHERE id IN ('f3333333-0000-4000-8000-000000000005',
+                                       'f3333333-0000-4000-8000-000000000006');
+
+INSERT INTO public.grupos (id, nombre, programa_id, sede_id, estado, creado_por)
+VALUES ('f3333333-0000-4000-8000-000000000005', 'RLS-GrGrupoEliProg',
+        'f5555555-0000-4000-8000-000000000251', 'f5555555-0000-4000-8000-000000000241',
+        'activo', 'f0000000-0000-4000-8000-000000000101'),
+       ('f3333333-0000-4000-8000-000000000006', 'RLS-GrGrupoEliGen',
+        'f5555555-0000-4000-8000-000000000251', 'f5555555-0000-4000-8000-000000000241',
+        'activo', 'f0000000-0000-4000-8000-000000000102');
+
+-- hijos del grupo 005 (membresía + asignación vigente + reemplazo)
+INSERT INTO public.grupo_alumnos (id, grupo_id, alumno_id, fecha_salida, registrado_por)
+VALUES ('f5555555-0000-4000-8000-000000000271', 'f3333333-0000-4000-8000-000000000005',
+        (SELECT id FROM public.alumnos WHERE solicitud_id = 'f2222222-0000-4000-8000-000000000001'),
+        (CURRENT_DATE - 1)::date, 'f0000000-0000-4000-8000-000000000101');
+
+INSERT INTO public.grupo_tutor_asignaciones (id, grupo_id, tutor_id, fecha_inicio, motivo, asignado_por)
+VALUES ('f4444444-0000-4000-8000-000000000003', 'f3333333-0000-4000-8000-000000000005',
+        'f0000000-0000-4000-8000-000000000103', CURRENT_DATE::date, 'rotacion_programada',
+        'f0000000-0000-4000-8000-000000000101');
+
+INSERT INTO public.reemplazos_tutor (id, grupo_id, fecha, tutor_titular_id, tutor_suplente_id, motivo, autorizado_por)
+VALUES ('f7777777-0000-4000-8000-000000000001', 'f3333333-0000-4000-8000-000000000005',
+        CURRENT_DATE::date, 'f0000000-0000-4000-8000-000000000103',
+        'f0000000-0000-4000-8000-000000000104', 'permiso', 'f0000000-0000-4000-8000-000000000101');
+
+-- hijos del grupo 006 (membresía activa + asignación + sesión + asistencia)
+INSERT INTO public.grupo_alumnos (id, grupo_id, alumno_id, registrado_por)
+VALUES ('f5555555-0000-4000-8000-000000000272', 'f3333333-0000-4000-8000-000000000006',
+        (SELECT id FROM public.alumnos WHERE solicitud_id = 'f6666666-0000-4000-8000-000000000002'),
+        'f0000000-0000-4000-8000-000000000102');
+
+INSERT INTO public.grupo_tutor_asignaciones (id, grupo_id, tutor_id, fecha_inicio, motivo, asignado_por)
+VALUES ('f4444444-0000-4000-8000-000000000004', 'f3333333-0000-4000-8000-000000000006',
+        'f0000000-0000-4000-8000-000000000104', CURRENT_DATE::date, 'rotacion_programada',
+        'f0000000-0000-4000-8000-000000000102');
+
+INSERT INTO public.sesiones_clase (id, grupo_id, fecha, tutor_id, creado_por)
+VALUES ('f3333333-0000-4000-8000-000000000091', 'f3333333-0000-4000-8000-000000000006',
+        CURRENT_DATE::date, 'f0000000-0000-4000-8000-000000000104', 'f0000000-0000-4000-8000-000000000104');
+
+INSERT INTO public.asistencias (id, sesion_id, alumno_id, estado, registrado_por)
+VALUES ('f3333333-0000-4000-8000-000000000092', 'f3333333-0000-4000-8000-000000000091',
+        (SELECT id FROM public.alumnos WHERE solicitud_id = 'f6666666-0000-4000-8000-000000000002'),
+        'presente', 'f0000000-0000-4000-8000-000000000104');
+
+-- 6e.1 Un TUTOR_GRUPO NO puede eliminar (la política lo filtra)
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-4000-8000-000000000103"}', true);
+DO $$
+DECLARE v_filas int;
+BEGIN
+  DELETE FROM public.grupos WHERE id = 'f3333333-0000-4000-8000-000000000006';
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  IF v_filas <> 0 THEN
+    RAISE EXCEPTION 'TUTOR_GRUPO eliminó un grupo (filas=%)', v_filas;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.grupos WHERE id = 'f3333333-0000-4000-8000-000000000006') THEN
+    RAISE EXCEPTION 'grupo 006 desapareció tras el intento de un tutor';
+  END IF;
+END $$;
+RESET ROLE;
+
+-- 6e.2 COORDINADOR_PROGRAMA NO elimina grupos de otro programa
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-4000-8000-000000000101"}', true);
+DO $$
+DECLARE v_filas int;
+BEGIN
+  DELETE FROM public.grupos WHERE id = 'f3333333-0000-4000-8000-000000000002';
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  IF v_filas <> 0 THEN
+    RAISE EXCEPTION 'COORDINADOR_PROGRAMA eliminó un grupo de programa ajeno (filas=%)', v_filas;
+  END IF;
+END $$;
+RESET ROLE;
+
+-- 6e.3 COORDINADOR_PROGRAMA SÍ elimina un grupo propio y el CASCADE
+--      arrastra a todos sus hijos
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-4000-8000-000000000101"}', true);
+DO $$
+DECLARE
+  v_grupo CONSTANT uuid := 'f3333333-0000-4000-8000-000000000005';
+  v_filas int;
+  v_hijos int;
+BEGIN
+  DELETE FROM public.grupos WHERE id = v_grupo;
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  IF v_filas <> 1 THEN
+    RAISE EXCEPTION 'COORDINADOR_PROGRAMA no pudo eliminar su grupo (filas=%)', v_filas;
+  END IF;
+
+  SELECT (SELECT count(*) FROM public.grupo_alumnos WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.grupo_tutor_asignaciones WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.reemplazos_tutor WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.sesiones_clase WHERE grupo_id = v_grupo)
+  INTO v_hijos;
+  IF v_hijos <> 0 THEN
+    RAISE EXCEPTION 'quedaron hijos huérfanos tras eliminar el grupo (n=%)', v_hijos;
+  END IF;
+END $$;
+RESET ROLE;
+
+-- 6e.4 COORDINADOR_GENERAL elimina y el CASCADE limpia sesiones/asistencias
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-4000-8000-000000000102"}', true);
+DO $$
+DECLARE
+  v_grupo CONSTANT uuid := 'f3333333-0000-4000-8000-000000000006';
+  v_filas int;
+  v_hijos int;
+BEGIN
+  DELETE FROM public.grupos WHERE id = v_grupo;
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  IF v_filas <> 1 THEN
+    RAISE EXCEPTION 'GENERAL no pudo eliminar el grupo (filas=%)', v_filas;
+  END IF;
+
+  SELECT (SELECT count(*) FROM public.grupo_alumnos WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.grupo_tutor_asignaciones WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.sesiones_clase WHERE grupo_id = v_grupo)
+       + (SELECT count(*) FROM public.asistencias a
+          WHERE a.sesion_id IN (SELECT s.id FROM public.sesiones_clase s WHERE s.grupo_id = v_grupo))
+  INTO v_hijos;
+  IF v_hijos <> 0 THEN
+    RAISE EXCEPTION 'quedaron hijos huérfanos (sesiones/asistencias) tras eliminar (n=%)', v_hijos;
+  END IF;
+END $$;
+RESET ROLE;
+
 -- 7. Limpieza ----------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-4000-8000-000000000102"}', true);

@@ -1,3 +1,5 @@
+// NOTE: Archivo generado desde el esquema remoto de Supabase (gen types typescript).
+// No editar a mano.
 export type Json =
   | string
   | number
@@ -505,6 +507,67 @@ export type Database = {
           },
         ]
       }
+      distribucion_alumno: {
+        Row: {
+          alumno_id: string
+          created_at: string
+          entregado: boolean
+          fecha_entrega: string | null
+          id: string
+          inventario_sede_id: string
+          motivo_no_entrega: string | null
+          notas: string | null
+          registrado_por: string
+          updated_at: string
+        }
+        Insert: {
+          alumno_id: string
+          created_at?: string
+          entregado?: boolean
+          fecha_entrega?: string | null
+          id?: string
+          inventario_sede_id: string
+          motivo_no_entrega?: string | null
+          notas?: string | null
+          registrado_por: string
+          updated_at?: string
+        }
+        Update: {
+          alumno_id?: string
+          created_at?: string
+          entregado?: boolean
+          fecha_entrega?: string | null
+          id?: string
+          inventario_sede_id?: string
+          motivo_no_entrega?: string | null
+          notas?: string | null
+          registrado_por?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distribucion_alumno_alumno_id_fkey"
+            columns: ["alumno_id"]
+            isOneToOne: false
+            referencedRelation: "alumnos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribucion_alumno_inventario_sede_id_fkey"
+            columns: ["inventario_sede_id"]
+            isOneToOne: false
+            referencedRelation: "inventario_sede"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribucion_alumno_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grupo_alumnos: {
         Row: {
           alumno_id: string
@@ -688,6 +751,135 @@ export type Database = {
           },
         ]
       }
+      inventario_sede: {
+        Row: {
+          cantidad_recibida: number | null
+          cantidad_solicitada: number
+          created_at: string
+          estado: string
+          fecha_recepcion: string | null
+          fecha_solicitud: string
+          id: string
+          material_id: string
+          notas: string | null
+          sede_id: string
+          solicitado_por: string
+          updated_at: string
+        }
+        Insert: {
+          cantidad_recibida?: number | null
+          cantidad_solicitada?: number
+          created_at?: string
+          estado?: string
+          fecha_recepcion?: string | null
+          fecha_solicitud?: string
+          id?: string
+          material_id: string
+          notas?: string | null
+          sede_id: string
+          solicitado_por: string
+          updated_at?: string
+        }
+        Update: {
+          cantidad_recibida?: number | null
+          cantidad_solicitada?: number
+          created_at?: string
+          estado?: string
+          fecha_recepcion?: string | null
+          fecha_solicitud?: string
+          id?: string
+          material_id?: string
+          notas?: string | null
+          sede_id?: string
+          solicitado_por?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventario_sede_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materiales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_sede_sede_id_fkey"
+            columns: ["sede_id"]
+            isOneToOne: false
+            referencedRelation: "sedes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventario_sede_sede_id_fkey"
+            columns: ["sede_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_poblacion_sede"
+            referencedColumns: ["sede_id"]
+          },
+          {
+            foreignKeyName: "inventario_sede_sede_id_fkey"
+            columns: ["sede_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_sedes_sin_coordinador"
+            referencedColumns: ["sede_id"]
+          },
+          {
+            foreignKeyName: "inventario_sede_solicitado_por_fkey"
+            columns: ["solicitado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materiales: {
+        Row: {
+          activo: boolean
+          creado_por: string
+          created_at: string
+          descripcion: string | null
+          id: string
+          modulo_id: string
+          nombre: string
+          unidad: string
+        }
+        Insert: {
+          activo?: boolean
+          creado_por: string
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          modulo_id: string
+          nombre: string
+          unidad?: string
+        }
+        Update: {
+          activo?: boolean
+          creado_por?: string
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          modulo_id?: string
+          nombre?: string
+          unidad?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materiales_creado_por_fkey"
+            columns: ["creado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "materiales_modulo_id_fkey"
+            columns: ["modulo_id"]
+            isOneToOne: false
+            referencedRelation: "modulos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           country_id: string | null
@@ -781,6 +973,61 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "perfiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      modulos: {
+        Row: {
+          activo: boolean
+          creado_por: string
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+          orden: number
+          programa_id: string
+        }
+        Insert: {
+          activo?: boolean
+          creado_por: string
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+          orden?: number
+          programa_id: string
+        }
+        Update: {
+          activo?: boolean
+          creado_por?: string
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+          orden?: number
+          programa_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modulos_creado_por_fkey"
+            columns: ["creado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modulos_programa_id_fkey"
+            columns: ["programa_id"]
+            isOneToOne: false
+            referencedRelation: "programas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modulos_programa_id_fkey"
+            columns: ["programa_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_poblacion_programa"
+            referencedColumns: ["programa_id"]
           },
         ]
       }
@@ -1521,16 +1768,16 @@ export type Database = {
             Returns: string
           }
       finalizar_asignacion_tutor: {
-        Args: {
-          p_asignacion_id: string
-          p_ip?: unknown
-          p_user_agent?: string
-        }
+        Args: { p_asignacion_id: string; p_ip?: unknown; p_user_agent?: string }
         Returns: string
       }
       grupo_en_mi_alcance: { Args: { p_grupo_id: string }; Returns: boolean }
       in_ctx_country: { Args: { p_user_id: string }; Returns: boolean }
       in_ctx_programa: { Args: { p_user_id: string }; Returns: boolean }
+      inventario_en_mi_alcance: {
+        Args: { p_inventario_id: string }
+        Returns: boolean
+      }
       log_audit: {
         Args: {
           p_action: string
@@ -1541,6 +1788,11 @@ export type Database = {
         }
         Returns: string
       }
+      material_en_mi_alcance: {
+        Args: { p_material_id: string }
+        Returns: boolean
+      }
+      modulo_en_mi_alcance: { Args: { p_modulo_id: string }; Returns: boolean }
       nombres_de_perfiles: {
         Args: { p_user_ids: string[] }
         Returns: {
@@ -1582,6 +1834,10 @@ export type Database = {
       tutor_autorizado_para_sesion: {
         Args: { p_fecha: string; p_grupo_id: string }
         Returns: string
+      }
+      tutor_puede_distribuir: {
+        Args: { p_alumno_id: string; p_inventario_sede_id: string }
+        Returns: boolean
       }
       tutores_disponibles: {
         Args: never
@@ -1746,3 +2002,4 @@ export const Constants = {
     },
   },
 } as const
+

@@ -19,6 +19,7 @@ import {
   Map,
   Building2,
   CalendarClock,
+  Boxes,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SidebarItem } from "./sidebar-item"
@@ -63,6 +64,7 @@ const getNavSections = (role: UserRole) => {
             { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
             { href: "/dashboard/grupos", icon: ClipboardList, label: "Grupos" },
             { href: "/dashboard/planeacion", icon: CalendarClock, label: "Planeación de clases" },
+            { href: "/dashboard/material", icon: Boxes, label: "Material" },
           ],
         },
         {
@@ -97,6 +99,7 @@ const getNavSections = (role: UserRole) => {
             { href: "/dashboard/estudiantes", icon: Users, label: "Estudiantes" },
             { href: "/dashboard/programas", icon: BookOpen, label: "Programas" },
             { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
+            { href: "/dashboard/material", icon: Boxes, label: "Material" },
           ],
         },
         {
@@ -116,6 +119,7 @@ const getNavSections = (role: UserRole) => {
             { href: "/dashboard/estudiantes", icon: Users, label: "Estudiantes" },
             { href: "/dashboard/programas", icon: BookOpen, label: "Programas" },
             { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
+            { href: "/dashboard/material", icon: Boxes, label: "Material" },
           ],
         },
         {
@@ -133,6 +137,7 @@ const getNavSections = (role: UserRole) => {
           label: "Mis Grupos",
           items: [
             { href: "/dashboard/mis-grupos", icon: ClipboardList, label: "Mis Grupos" },
+            { href: "/dashboard/material", icon: Boxes, label: "Material" },
           ],
         },
         {
@@ -153,6 +158,7 @@ const getNavSections = (role: UserRole) => {
             { href: "/dashboard/seguimiento", icon: BarChart3, label: "Seguimiento" },
             { href: "/dashboard/grupos", icon: ClipboardList, label: "Grupos" },
             { href: "/dashboard/planeacion", icon: CalendarClock, label: "Planeación de clases" },
+            { href: "/dashboard/material", icon: Boxes, label: "Material" },
           ],
         },
         {

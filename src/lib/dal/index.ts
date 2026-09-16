@@ -55,6 +55,7 @@ export {
   abrirSesionDelDia,
   marcarAsistencia,
   cerrarGrupo,
+  eliminarGrupo,
   getSedeProgramas,
   agregarSedePrograma,
   quitarSedePrograma,
@@ -88,3 +89,30 @@ export {
   getMotivosRechazo,
   getConsentimientosPorTipo,
 } from './supervision'
+
+export {
+  getModulosList,
+  getMaterialesList,
+  getMaterialFormData,
+  getModuloDetalle,
+  getMaterialDetalle,
+  getGruposDelTutor,
+  getMaterialesDelTutor,
+  getDistribucionDetalle,
+  crearModulo,
+  crearMaterial,
+  solicitarMaterial,
+  recibirMaterial,
+  registrarDistribucion,
+} from './material'
+export type {
+  ModuloRow,
+  MaterialRow,
+  SedeInventarioRow,
+  ModuloDetalle,
+  MaterialDetalle,
+  GrupoDistribucionOption,
+  EstudianteDistribucionRow,
+  DistribucionDetalle,
+  MutResult,
+} from './material'

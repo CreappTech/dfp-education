@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getCurrentUser, getGruposFormData, getGruposList } from "@/lib/dal"
 import { GrupoFormCard } from "@/components/grupos/crear-grupo"
+import { EliminarGrupoButton } from "@/components/grupos/eliminar-grupo"
 import {
   Table,
   TableBody,
@@ -106,9 +107,12 @@ export default async function GruposPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button asChild size="sm" variant="outline">
-                      <Link href={`/dashboard/grupos/${g.id}`}>Ver detalle</Link>
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/dashboard/grupos/${g.id}`}>Ver detalle</Link>
+                      </Button>
+                      <EliminarGrupoButton grupoId={g.id} nombre={g.nombre} />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

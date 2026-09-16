@@ -16,6 +16,7 @@ import {
   abrirSesionDelDia,
   marcarAsistencia,
   cerrarGrupo,
+  eliminarGrupo,
   agregarSedePrograma,
   quitarSedePrograma,
 } from "@/lib/dal"
@@ -32,6 +33,7 @@ import {
   marcarAsistenciaSchema,
   asignarTutorSchema,
   finalizarAsignacionSchema,
+  eliminarGrupoSchema,
 } from "@/lib/validation/grupos"
 import type { PropuestaRotacion } from "@/types/database"
 
@@ -199,6 +201,17 @@ export async function cerrarGrupoAction(input: unknown): Promise<GrupoActionStat
   const parsed = parse(z.object({ grupoId: z.string().uuid() }), input)
   if ("error" in parsed) return { ok: false, error: parsed.error }
   const res = await cerrarGrupo(parsed.data)
+  if (!res.ok) return { ok: false, error: res.error }
+  refresh()
+  return { ok: true, data: res.data as string | undefined }
+}
+
+export async function eliminarGrupoAction(input: unknown): Promise<GrupoActionState> {
+  const guard = await guardCoordinador()
+  if ("error" in guard) return { ok: false, error: guard.error }
+  const parsed = parse(eliminarGrupoSchema, input)
+  if ("error" in parsed) return { ok: false, error: parsed.error }
+  const res = await eliminarGrupo(parsed.data)
   if (!res.ok) return { ok: false, error: res.error }
   refresh()
   return { ok: true, data: res.data as string | undefined }

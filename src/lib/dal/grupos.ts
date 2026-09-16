@@ -1030,6 +1030,20 @@ export async function cerrarGrupo(input: { grupoId: string }): Promise<MutResult
   return { ok: true, data: data.id }
 }
 
+export async function eliminarGrupo(input: { grupoId: string }): Promise<MutResult> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('grupos')
+    .delete()
+    .eq('id', input.grupoId)
+    .select('id')
+    .single()
+  if (error) return { ok: false, error: error.message }
+  const meta = await getRequestMeta()
+  await logAudit('GRUPO_ELIMINADO', 'grupos', data.id, meta)
+  return { ok: true, data: data.id }
+}
+
 // --- sede_programas (junction admin, solo COORDINADOR_GENERAL) --------------
 
 export interface SedeProgramaPair {
